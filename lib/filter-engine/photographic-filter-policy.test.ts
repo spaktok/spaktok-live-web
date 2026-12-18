@@ -1,3 +1,8 @@
+import {createRealityExecutionPlan} from './reality-pipeline'
+import {createStudioState} from './params'
+import {portraitLightMode} from './portrait-light'
+import {realityColorFragmentShader} from './renderer'
+import {realityGpuColorFragmentShader} from './reality-camera-gpu'
 import {describe,expect,it} from 'vitest'
 import {gradeToState,gradeSchema} from './ai-grade'
 import {faceFxCatalog,filterPresets} from './params'
@@ -77,5 +82,21 @@ describe('shared photographic admission',()=>{
    beauty:{smooth:1,whiten:1,slim:1,eyes:1,jaw:1,nose:1,lipstick:1,blush:1},
   })
   expect(state.beauty).toMatchObject({smooth:.25,whiten:0,slim:0,eyes:0,jaw:0,nose:0,lipstick:.2,blush:.2})
+ })
+})
+
+describe('face-local portrait lighting',()=>{
+ it.each(['spk-window-key','spk-satin-light','spk-shadow-fill'])('tracks only when needed: %s',id=>{
+  const state=createStudioState(id)
+  expect(safePhotoLook(id)).toBe(id)
+  expect(portraitLightMode(id)).toBeGreaterThan(0)
+  expect(createRealityExecutionPlan(state)).toMatchObject({trackFace:true,faceOverlay:false,trackPerson:false})
+  expect(createRealityExecutionPlan({...state,intensity:0}).trackFace).toBe(false)
+ })
+ it('keeps face lighting identical in both camera render paths',()=>{
+  const block=(s:string)=>s.slice(s.indexOf('// Face-local illumination'),s.indexOf('  if (uSmooth >'))
+  expect(block(realityColorFragmentShader)).toContain('uHasFace>0.5')
+  expect(block(realityColorFragmentShader)).toEqual(block(realityGpuColorFragmentShader))
+  expect(portraitLightMode('original')).toBe(0)
  })
 })

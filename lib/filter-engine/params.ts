@@ -217,6 +217,9 @@ export const filterPresets: FilterPreset[] = [
 
   // Spaktok Studio original photo pack 2026: GPU color-grades available immediately
   // in Photo, Story and local Live camera without any remote model or paid GPU.
+  {id:'spk-window-key',name:'ضوء النافذة',category:'portrait',color:{},swatch:'#e3bb91'},
+  {id:'spk-satin-light',name:'حرير مطفي',category:'portrait',color:{},swatch:'#cfa8a3'},
+  {id:'spk-shadow-fill',name:'توازن الظلال',category:'portrait',color:{},swatch:'#a2b9cd'},
   { id:'spk-natural-portrait',name:'طبيعي نقي',category:'portrait',color:{exposure:.06,contrast:.04,vibrance:.09,highlights:-.16,shadows:.12,sharpen:.08},swatch:'#e3c4b0' },
   { id:'spk-soft-beauty',name:'جمال ناعم',category:'portrait',color:{exposure:.08,contrast:-.1,fade:.07,temperature:.09,tint:.05,glow:.14,highlights:-.18},swatch:'#ead0c8' },
   { id:'spk-studio-portrait',name:'استوديو احترافي',category:'portrait',color:{exposure:.09,contrast:.16,shadows:.15,highlights:-.26,clarity:.16,sharpen:.23},swatch:'#b7b8c6' },

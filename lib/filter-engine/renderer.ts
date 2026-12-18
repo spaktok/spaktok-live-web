@@ -28,6 +28,8 @@ export interface FaceGeometry {
 }
 
 export interface RenderInput {
+  portraitMode?:number
+  portraitAmount?:number
   source: TexImageSource & { videoWidth?: number; videoHeight?: number; width?: number; height?: number }
   color: ColorParams
   beauty: BeautyParams
@@ -88,6 +90,8 @@ uniform float uFx;
 uniform float uFxAmount;
 uniform float uClarity;
 
+uniform float uPortraitMode;
+uniform float uPortraitAmount;
 uniform float uSmooth;
 uniform float uWhiten;
 uniform float uSlim;
@@ -459,6 +463,38 @@ void main() {
     color = mix(color, blurred, (1.0 - person) * min(1.0, uBgBlur * 1.5));
   }
 
+  // Face-local illumination. Preserve source frequencies and chromaticity.
+  if(uPortraitMode>0.5 && uPortraitAmount>0.0 && uHasFace>0.5 && uFaceWidth>0.01){
+    vec2 axis=(uRightEye-uLeftEye)*aspectVec();
+    float span=length(axis);
+    if(span>0.008){
+      axis/=span;
+      vec2 down=vec2(-axis.y,axis.x);
+      if(dot((uChin-uNose)*aspectVec(),down)<0.0) down=-down;
+      vec2 offset=(baseSrc-uFaceCenter)*aspectVec()/uFaceWidth;
+      vec2 q=vec2(dot(offset,axis),dot(offset,down));
+      float oval=1.0-smoothstep(0.58,1.0,length(q/vec2(0.50,0.64)));
+      float eyes=min(length((baseSrc-uLeftEye)*aspectVec()),length((baseSrc-uRightEye)*aspectVec()))/uFaceWidth;
+      float lips=length((baseSrc-uMouth)*aspectVec())/uFaceWidth;
+      float weight=oval*smoothstep(0.055,0.145,eyes)*smoothstep(0.085,0.20,lips);
+      float y=clamp(luma(color),0.0,1.0);
+      float peak=max(color.r,max(color.g,color.b));
+      float shoulder=1.0-smoothstep(0.68,0.99,peak);
+      float gain=0.0;
+      if(uPortraitMode<1.5){
+        float key=1.0-smoothstep(-0.38,0.42,q.x+0.38*q.y);
+        gain=0.24*key*shoulder-0.085*(1.0-key);
+      }else if(uPortraitMode<2.5){
+        float sheen=smoothstep(0.48,0.94,y);
+        gain=0.045*(1.0-sheen)*shoulder-0.115*sheen;
+      }else{
+        gain=0.39*(1.0-smoothstep(0.08,0.63,y))*shoulder;
+      }
+      gain*=weight*clamp(uPortraitAmount,0.0,1.0)*smoothstep(0.015,0.10,y);
+      color*=1.0+min(gain,max(0.0,0.998/max(peak,0.001)-1.0));
+    }
+  }
+
   if (uSmooth > 0.001 && uHasFace > 0.5) {
     // Identity and tone-preserving portrait refinement. A fixed YCbCr
     // skin-color threshold excludes many real skin tones, especially under
@@ -752,6 +788,8 @@ export class FilterRenderer {
     this.set1('uMorphStrength',morph?.strength??0)
     gl.uniform3f(this.uniform('uMorphContour'),morph?.cheeks??0,morph?.jaw??0,morph?.chin??0)
     gl.uniform3f(this.uniform('uMorphDetail'),morph?.eyes??0,morph?.nose??0,morph?.lips??0)
+    this.set1('uPortraitMode', input.portraitMode??0)
+    this.set1('uPortraitAmount', input.portraitAmount??0)
     this.set1('uSmooth', beauty.smooth)
     this.set1('uWhiten', beauty.whiten)
     this.set1('uSlim', face ? beauty.slim : 0)

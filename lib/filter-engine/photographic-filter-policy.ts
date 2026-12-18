@@ -44,7 +44,8 @@ export function safeInitialCameraFaceFx(
  * They do not generate synthetic skin texture or change a person's identity.
  */
 export const PHOTO_LOOK_IDS=[
- 'original','spk-natural-portrait','spk-studio-portrait','spk-warm-skin',
+ 'original','spk-window-key','spk-satin-light','spk-shadow-fill',
+ 'spk-natural-portrait','spk-studio-portrait','spk-warm-skin',
  'spk-cool-portrait','spk-night-live','spk-portrait-cinema','mono',
 ] as const
 

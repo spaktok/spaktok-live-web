@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import {portraitLightMode} from './portrait-light'
 import { FilterRenderer, type FaceGeometry, type RenderInput } from './renderer'
 import { isFace3DSelected, neutralBeauty, neutralColor, neutralEffects, neutralFaceFx, resolveColor, type StudioState } from './params'
 import { composeRealityFrame } from './reality-compositor'
@@ -668,6 +669,8 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
             const cameraInput:RenderInput|undefined=candidate?{
               source:video,
               color:photographicColor,
+              portraitMode:original?0:portraitLightMode(current.presetId),
+              portraitAmount:original?0:current.intensity,
               beauty:original?neutralBeauty:beauty,
               effects:original?neutralEffects:current.effects,
               faceFx:neutralFaceFx,
@@ -702,6 +705,8 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
             filteredFrameReadyRef.current=rendererRef.current.render({
               source:video,
               color:photographicColor,
+              portraitMode:original?0:portraitLightMode(current.presetId),
+              portraitAmount:original?0:current.intensity,
               beauty:original?neutralBeauty:beauty,
               effects:original?neutralEffects:current.effects,
               faceFx:neutralFaceFx,

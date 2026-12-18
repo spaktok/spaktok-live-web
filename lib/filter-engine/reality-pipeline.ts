@@ -4,6 +4,7 @@ import {
   needsSegmentation,
   type StudioState,
 } from './params'
+import {portraitLightMode} from './portrait-light'
 import {getFaceRealityEffect} from './reality-effect-manifest'
 
 /** Centralized resource/feature decisions for the camera, inferencer and
@@ -19,7 +20,7 @@ export type RealityExecutionPlan = Readonly<{
 }>
 
 export function createRealityExecutionPlan(
-  state: Pick<StudioState, 'face' | 'beauty' | 'effects'>,
+  state: Pick<StudioState, 'face' | 'beauty' | 'effects'> & Partial<Pick<StudioState,'presetId'|'intensity'>>,
 ): RealityExecutionPlan {
   const faceSelected=needsFaceFxTracking(state.face)
   const faceOverlay=faceSelected&&state.face.id!=='face-morph'
@@ -30,7 +31,8 @@ export function createRealityExecutionPlan(
     (manifest.kind==='wearable-3d'||manifest.kind==='expression-3d'||
      manifest.kind==='face-surface'))
   return {
-    trackFace: faceSelected || needsFaceTracking(state.beauty),
+    trackFace: faceSelected || needsFaceTracking(state.beauty) ||
+      (portraitLightMode(state.presetId)>0 && (state.intensity??1)>0),
     trackPerson: needsSegmentation(state.effects),
     faceOverlay,
     threeDimensional,
