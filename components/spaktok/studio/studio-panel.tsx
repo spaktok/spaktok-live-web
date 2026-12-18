@@ -1,41 +1,24 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Loader2, RotateCcw, Sparkles, Wand2, Star, Clock3, ScanFace } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
-  backgroundModes,
   beautySliders,
   colorSliders,
   createStudioState,
-  filterPresets,
-  fxList,
   presetCategories,
   type BackgroundMode,
-  type FxId,
   type PresetCategory,
   type StudioState,
 } from '@/lib/filter-engine/params'
 import { gradeToState, type Grade } from '@/lib/filter-engine/ai-grade'
-import {PUBLIC_PHOTOGRAPHIC_FACE_FX} from '@/lib/filter-engine/photographic-filter-policy'
+import {PUBLIC_PHOTOGRAPHIC_FACE_FX,PHOTOGRAPHIC_CAMERA_LOOKS as filterPresets,safePhotoLook} from '@/lib/filter-engine/photographic-filter-policy'
 import {DEFAULT_FACE_MORPH,normalizeFaceMorph,FACE_MORPH_FEATURES,type FaceMorphFeature} from '@/lib/filter-engine/reality-face-morph'
 import { useStudioStrings } from '@/lib/filter-engine/strings'
 
 const backgroundLabel: Record<BackgroundMode, string> = { none: 'bgNone', blur: 'bgBlur', splash: 'bgSplash', studio: 'bgStudio' }
-const fxLabel: Record<FxId, string> = {
-  none: 'fxNone',
-  'rgb-split': 'fxRgbSplit',
-  glitch: 'fxGlitch',
-  vhs: 'fxVhs',
-  shake: 'fxShake',
-  'zoom-blur': 'fxZoomBlur',
-  'light-leak': 'fxLightLeak',
-  duotone: 'fxDuotone',
-  mirror: 'fxMirror',
-  kaleido: 'fxKaleido',
-  fisheye: 'fxFisheye',
-  pixel: 'fxPixel',
-}
+const photographicBackgrounds:BackgroundMode[]=['none','blur']
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -58,7 +41,8 @@ interface StudioPanelProps {
   tabs?: StudioTab[]
 }
 
-const categories = presetCategories
+const categories = presetCategories.filter(category=>
+  filterPresets.some(p=>p.id!=='original' && p.category===category))
 
 function Slider({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (value: number) => void }) {
   const display = Math.round(value * 100)
@@ -96,7 +80,7 @@ function Slider({ label, value, min, max, onChange }: { label: string; value: nu
 export function StudioPanel({ state, onChange, captureFrame, tabs = ['face', 'filters', 'adjust', 'beauty', 'effects', 'ai'] }: StudioPanelProps) {
   const { s, language } = useStudioStrings()
   const [tab, setTab] = useState<StudioTab>(tabs[0])
-  const [category, setCategory] = useState<PresetCategory | 'favorites'>('trending')
+  const [category, setCategory] = useState<PresetCategory | 'favorites'>('portrait')
   const [favorites, setFavorites] = useState<string[]>([])
   const [recent, setRecent] = useState<string[]>([])
   const [prompt, setPrompt] = useState('')
@@ -114,6 +98,7 @@ export function StudioPanel({ state, onChange, captureFrame, tabs = ['face', 'fi
   }, [])
 
   const selectPreset = (id: string) => {
+    if(safePhotoLook(id)!==id)return
     onChange({ ...state, presetId: id, intensity: id===state.presetId?state.intensity:1 })
     const updated=[id,...recent.filter(item=>item!==id)].slice(0,8)
     setRecent(updated)
@@ -126,24 +111,37 @@ export function StudioPanel({ state, onChange, captureFrame, tabs = ['face', 'fi
     try {localStorage.setItem('spaktok.studio.favorites.v1',JSON.stringify(updated))}catch{}
   }
 
+  const pendingGrade = useRef<AbortController|null>(null)
+  useEffect(()=>()=>{pendingGrade.current?.abort()},[state,tab])
   const runAi = async (request?: string) => {
+    if(pendingGrade.current)return
     const image = captureFrame()
-    if (!image) return
+    if (!image) {setAiState('error');return}
+    const controller=new AbortController()
+    pendingGrade.current=controller
+    const timeout=window.setTimeout(()=>controller.abort(),30000)
     setAiState('working')
     setAiSummary(null)
     try {
       const response = await fetch('/api/ai/filter', {
-        method: 'POST',
+        method: 'POST',signal:controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image, prompt: request || undefined, locale: language }),
       })
       if (!response.ok) throw new Error('ai-failed')
       const grade: Grade = await response.json()
+      if(controller.signal.aborted)return
       onChange(gradeToState(grade))
       setAiSummary(grade.summary)
       setAiState('idle')
     } catch {
-      setAiState('error')
+      if(pendingGrade.current===controller)setAiState('error')
+    } finally {
+      window.clearTimeout(timeout)
+      if(pendingGrade.current===controller){
+        pendingGrade.current=null
+        setAiState(prev=>prev==='working'?'idle':prev)
+      }
     }
   }
 
@@ -268,7 +266,7 @@ export function StudioPanel({ state, onChange, captureFrame, tabs = ['face', 'fi
             </div>
             {category==='favorites'&&visiblePresets.length===0&&
               <p className="py-3 text-center text-xs text-white/50">اضغط النجمة بجانب أي فلتر ليظهر هنا.</p>}
-            {recent.length>0&&category==='trending'&&
+            {recent.length>0&&category==='portrait'&&
               <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap py-1">
                 <Clock3 className="size-3.5 shrink-0 text-white/45"/>
                 {recent.slice(0,4).map(id=><button type="button" key={id} onClick={()=>selectPreset(id)}
@@ -314,7 +312,7 @@ export function StudioPanel({ state, onChange, captureFrame, tabs = ['face', 'fi
           <div className="flex max-h-48 flex-col gap-3 overflow-y-auto pe-1">
             <span className="text-xs font-semibold text-white/60">{s('background')}</span>
             <div className="flex gap-2 overflow-x-auto scrollbar-hide">
-              {backgroundModes.map((mode) => (
+              {photographicBackgrounds.map((mode) => (
                 <Chip
                   key={mode}
                   active={state.effects.background === mode}
@@ -338,29 +336,13 @@ export function StudioPanel({ state, onChange, captureFrame, tabs = ['face', 'fi
                 onChange={(backgroundBlur) => onChange({ ...state, effects: { ...state.effects, backgroundBlur } })}
               />
             )}
-            <span className="text-xs font-semibold text-white/60">{s('cameraFx')}</span>
-            <div className="grid grid-cols-4 gap-2">
-              {fxList.map((fx) => (
-                <Chip key={fx} active={state.effects.fx === fx} onClick={() => onChange({ ...state, effects: { ...state.effects, fx } })}>
-                  {s(fxLabel[fx] as never)}
-                </Chip>
-              ))}
-            </div>
-            {state.effects.fx !== 'none' && (
-              <Slider
-                label={s('fxAmount')}
-                value={state.effects.fxAmount}
-                min={0}
-                max={1}
-                onChange={(fxAmount) => onChange({ ...state, effects: { ...state.effects, fxAmount } })}
-              />
-            )}
           </div>
         )}
 
         {tab === 'ai' && (
           <div className="flex flex-col gap-3">
             <p className="text-pretty text-xs leading-relaxed text-white/60">{aiSummary || s('aiHint')}</p>
+            <p dir="rtl" className="text-xs leading-5 text-white/75">عند طلب التحسين، تُرسل لقطة واحدة إلى Google Gemini لتحليل الإضاءة والألوان. يمكنك استخدام الضبط اليدوي دون إرسال لقطة.</p>
             <button
               onClick={() => runAi()}
               disabled={aiState === 'working'}

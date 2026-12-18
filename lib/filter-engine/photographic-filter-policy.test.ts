@@ -1,11 +1,12 @@
 import {describe,expect,it} from 'vitest'
-import {faceFxCatalog} from './params'
+import {gradeToState,gradeSchema} from './ai-grade'
+import {faceFxCatalog,filterPresets} from './params'
 import {getFaceRealityEffect} from './reality-effect-manifest'
 import {photographicStage} from './reality-effect-audit'
 import {
  PUBLIC_PHOTOGRAPHIC_FACE_FX,
  PHOTOGRAPHIC_CAMERA_LOOKS,
- isPublicPhotographicFaceFx,safeInitialCameraFaceFx,
+ isPublicPhotographicFaceFx,safeInitialCameraFaceFx,safePhotoLook,
 } from './photographic-filter-policy'
 
 describe('camera photographic filter catalogue',()=>{
@@ -50,5 +51,31 @@ describe('camera photographic filter catalogue',()=>{
   expect(new Set(PHOTOGRAPHIC_CAMERA_LOOKS.map(x=>x.id)).size).toBe(PHOTOGRAPHIC_CAMERA_LOOKS.length)
   expect(PHOTOGRAPHIC_CAMERA_LOOKS[0].id).toBe('original')
   expect(PHOTOGRAPHIC_CAMERA_LOOKS.every(x=>x.color&&x.swatch)).toBe(true)
+ })
+})
+
+describe('shared photographic admission',()=>{
+ it('excludes stylised makeup from navigation and restored selections',()=>{
+  for(const id of ['3d-makeup-glam','3d-makeup-neon','3d-makeup-smoky','3d-makeup-golden','3d-makeup-editorial'] as const){
+   expect(safeInitialCameraFaceFx(id,false)).toBe('none')
+   expect(safeInitialCameraFaceFx(id,true)).toBe('none')
+  }
+ })
+ it('accepts only the same looks in the picker and in AI grades',()=>{
+  for(const {id} of filterPresets){
+   const included=PHOTOGRAPHIC_CAMERA_LOOKS.some(item=>item.id===id)
+   expect(gradeSchema.shape.presetId.safeParse(id).success).toBe(included)
+   expect(safePhotoLook(id)).toBe(included?id:'original')
+  }
+  expect(gradeSchema.shape.fx.safeParse('glitch').success).toBe(false)
+  expect(gradeSchema.shape.background.safeParse('studio').success).toBe(false)
+ })
+ it('prevents automatic changes to complexion and facial proportions',()=>{
+  const state=gradeToState({
+   presetId:'original',intensity:1,background:'none',backgroundStrength:0,fx:'none',fxAmount:0,summary:'',
+   color:{exposure:0,contrast:0,saturation:0,vibrance:0,temperature:0,tint:0,highlights:0,shadows:0,clarity:0,sharpen:0},
+   beauty:{smooth:1,whiten:1,slim:1,eyes:1,jaw:1,nose:1,lipstick:1,blush:1},
+  })
+  expect(state.beauty).toMatchObject({smooth:.25,whiten:0,slim:0,eyes:0,jaw:0,nose:0,lipstick:.2,blush:.2})
  })
 })

@@ -1,5 +1,5 @@
 import { generateText, Output } from 'ai'
-import { filterPresets, fxList } from '@/lib/filter-engine/params'
+import { PHOTOGRAPHIC_CAMERA_LOOKS as filterPresets } from '@/lib/filter-engine/photographic-filter-policy'
 import { gradeRequestSchema, gradeSchema } from '@/lib/filter-engine/ai-grade'
 
 export const maxDuration = 30
@@ -14,15 +14,16 @@ export async function POST(request: Request) {
   try {
     const { output } = await generateText({
       model: 'google/gemini-3-flash',
+      abortSignal: request.signal,
       output: Output.object({ schema: gradeSchema }),
       system: `You are a professional colorist, beauty retoucher and effects editor for a short-video app (like CapCut / TikTok).
 Analyze the camera frame: lighting, white balance, exposure problems, skin tones, scene type, and whether a person is present.
 Return corrections that make the shot look professionally graded while keeping skin natural and realistic.
 Rules:
 - color values are ADDITIVE corrections on top of the preset (0 = no change). Fix real problems: underexposed -> raise exposure/shadows, blown highlights -> lower highlights, color cast -> counter with temperature/tint. clarity adds local contrast (landscapes, food); keep it <= 0 for faces.
-- beauty values must be subtle (usually 0.1-0.45) and 0 for all when no face is visible. lipstick and blush are makeup — only use them when the user asks for makeup or a glam look.
-- background: "blur" (bokeh), "splash" (background turns black & white, person stays in color), "studio" (clean backdrop), or "none". Only when a person is the clear subject. backgroundStrength 0 when background is "none".
-- fx: a creative camera effect (${fxList.join(', ')}). Use "none" unless the user asks for an effect, a retro/VHS/glitch/party vibe, etc.
+- Keep whiten, slim, eyes, jaw and nose at zero. Smooth at most 0.25. Only apply lipstick and blush on explicit request, up to 0.2. All zero without a face.
+- background: "none" or "blur" only with a clear subject. Set backgroundStrength to 0 for none.
+- fx must be "none", fxAmount must be 0.
 - choose the presetId that best matches the scene or the user's request. Available presets: ${presetGuide}.
 - summary: one short sentence describing what you changed, written in the language with code "${locale || 'en'}".`,
       messages: [
@@ -35,9 +36,9 @@ Rules:
         },
       ],
     })
-    return Response.json(output)
+    return Response.json(output,{headers:{'Cache-Control':'private, no-store'}})
   } catch (error) {
-    console.error('[ai-filter]', error)
+    console.error('[ai-filter]', error instanceof Error ? error.name : 'unavailable')
     return Response.json({ error: 'ai-unavailable' }, { status: 502 })
   }
 }
