@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {portraitLightMode,approachBalance,sampleCheeks} from './portrait-light'
+import {portraitLightMode,approachBalance,sampleCheeks,lightEnvelope,discontinuousPose} from './portrait-light'
 import { FilterRenderer, type FaceGeometry, type RenderInput } from './renderer'
 import { isFace3DSelected, neutralBeauty, neutralColor, neutralEffects, neutralFaceFx, resolveColor, type StudioState } from './params'
 import { composeRealityFrame } from './reality-compositor'
@@ -413,10 +413,29 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
     let frameId = 0
     let stopped = false
     let lostFrames = 0
+    let seen=-Infinity,since=-Infinity
+    let sampleAt=-Infinity,previousFrame=0,balance=0,targetBalance=0
+    const generation=cameraRequest.current
+    let epoch=0
+    const inactive=()=>stopped || generation!==cameraRequest.current || document.hidden
+    const clearPose=()=>{
+      seen=since=sampleAt=-Infinity
+      targetBalance=balance=0
+      faceRef.current=null
+      face3DRef.current=null
+      liveWarpRef.current=null
+      liveProjectedRef.current=null
+      livePreviousPointsRef.current=null
+      livePreviousTimestampRef.current=0
+    }
+    const hide=()=>{if(document.hidden){epoch++;clearPose();maskRef.current=null;trackedHandsRef.current=[]}}
+    document.addEventListener('visibilitychange',hide)
 
     const runVision = async (now: number) => {
+      const frameEpoch=epoch
+      const stale=()=>inactive()||frameEpoch!==epoch
       // Serialize ML inference and keep WebGL rendering independent.
-      if (visionBusyRef.current || document.hidden) return
+      if (visionBusyRef.current || inactive()) return
       const current = stateRef.current
       const plan = createRealityExecutionPlan(current)
       const wantsFace = plan.trackFace||liveMeshEnabledRef.current
@@ -432,17 +451,21 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
       const aspectRatio = video.videoWidth / video.videoHeight
       if (wantsFace) {
         const landmarker = await loadFaceLandmarker().catch(() => null)
+        if(stale())return
         if (!landmarker) { setVision('unavailable'); faceRef.current=null; return }
         try{await configureFace3DExtras(isFace3DSelected(current.face.id))}
         catch{/* tracked coordinates still work without expression extras */}
+        if(stale())return
         let result: ReturnType<typeof landmarker.detectForVideo> | null = null
         try {
           result = landmarker.detectForVideo(video, now)
         } catch {
           try {
             const cpu = await recoverFaceLandmarkerOnCpu()
+            if(stale())return
             result = cpu?.detectForVideo(video, now) ?? null
           } catch {
+            if(stale())return
             faceRef.current = null
             setVision('unavailable')
             return
@@ -452,6 +475,13 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
         const landmarks = result?.faceLandmarks?.[0]
         if (landmarks) {
           lostFrames = 0
+          const measured=toFaceGeometry(landmarks,aspectRatio)
+          if(now-seen>=trackingFreshnessMs(inferenceMsRef.current)||
+             discontinuousPose(faceRef.current,measured,aspectRatio)){
+            clearPose()
+            since=now
+          }
+          seen=now
           if(isFace3DSelected(current.face.id)){
             const previous=face3DRef.current
             const tracked=stabilizeFaceMesh(previous?.landmarks??null,
@@ -473,7 +503,7 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
             }
           } else {
             face3DRef.current=null
-            faceRef.current=smoothFace(faceRef.current,toFaceGeometry(landmarks,aspectRatio))
+            faceRef.current=smoothFace(faceRef.current,measured)
           }
           // Live participant mesh is created from this exact tracked face,
           // regardless of whether a 3D wearable was selected.
@@ -535,7 +565,7 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
             }
           }
           setVision((value) => (value === 'tracking' ? value : 'tracking'))
-        } else if (++lostFrames > 4) {
+        } else if (++lostFrames > 4 || now-seen>=trackingFreshnessMs(inferenceMsRef.current)) {
           liveWarpRef.current=null
           liveProjectedRef.current=null
           livePreviousPointsRef.current=null
@@ -553,6 +583,7 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
         lastHandsVisionRef.current=now
         try{
           const detector=await loadHandLandmarker()
+          if(stale())return
           const result=detector.detectForVideo(video,now)
           trackedHandsRef.current=result.landmarks.map((landmarks,index)=>({
            landmarks:landmarks.map(point=>({x:point.x,y:point.y,z:point.z})),
@@ -560,11 +591,13 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
              result.handednesses?.[index]?.[0]?.categoryName==='Right'?'Right':'Unknown',
            timestamp:now,
           }))
-        }catch{trackedHandsRef.current=[]}
+        }catch{if(!stale())trackedHandsRef.current=[]}
       }
       if (wantsMask) {
         const segmenter = await loadSegmenter().catch(() => null)
+        if(stale())return
         segmenter?.segmentForVideo(video, now, (result) => {
+          if(stale())return
           const mask = result.confidenceMasks?.[0]
           if (!mask) return
           const floats = mask.getAsFloat32Array()
@@ -574,18 +607,21 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
         })
       }
       } finally {
-        inferenceMsRef.current=updatedMean(inferenceMsRef.current,performance.now()-now)
+        if(!stale())inferenceMsRef.current=updatedMean(inferenceMsRef.current,performance.now()-now)
         visionBusyRef.current=false
       }
     }
 
     let cheekMeter:CanvasRenderingContext2D|null=null
-    let sampleAt=-Infinity,previousFrame=0,balance=0,targetBalance=0
     const draw = () => {
-      if (stopped) return
+      if (stopped || generation!==cameraRequest.current) return
       const now = performance.now()
       if (activeRef.current && !document.hidden && video.readyState >= 2 && video.videoWidth) {
-        runVision(now).catch(() => { faceRef.current=null; setVision('unavailable') })
+        const ttl=trackingFreshnessMs(inferenceMsRef.current)
+        if(faceRef.current && now-seen>=ttl)clearPose()
+        const frameEpoch=epoch
+        runVision(now).catch(() => {if(!inactive()&&frameEpoch===epoch){clearPose();setVision('unavailable')}})
+        const envelope=lightEnvelope(now,seen,since,ttl)
         const current = stateRef.current
         const original = compareRef.current
         const lightMode=original?0:portraitLightMode(current.presetId)
@@ -693,7 +729,7 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
               color:photographicColor,
               portraitMode:lightMode,
               portraitBalance:balance,
-              portraitAmount:original?0:current.intensity,
+              portraitAmount:original?0:current.intensity*envelope,
               beauty:original?neutralBeauty:beauty,
               effects:original?neutralEffects:current.effects,
               faceFx:neutralFaceFx,
@@ -730,7 +766,7 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
               color:photographicColor,
               portraitMode:lightMode,
               portraitBalance:balance,
-              portraitAmount:original?0:current.intensity,
+              portraitAmount:original?0:current.intensity*envelope,
               beauty:original?neutralBeauty:beauty,
               effects:original?neutralEffects:current.effects,
               faceFx:neutralFaceFx,
@@ -775,6 +811,10 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
     schedule()
     return () => {
       stopped = true
+      document.removeEventListener('visibilitychange',hide)
+      clearPose()
+      maskRef.current=null
+      trackedHandsRef.current=[]
       if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(frameId)
       cancelAnimationFrame(frameId)
     }

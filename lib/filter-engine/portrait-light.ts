@@ -49,3 +49,20 @@ export function sampleCheeks(ctx:CanvasRenderingContext2D,video:HTMLVideoElement
     return cheekBalance(ctx.getImageData(0,0,6,3).data)
   }finally{ctx.clearRect(0,0,6,3)}
 }
+
+// Use elapsed time rather than frame counts across 30/60 Hz and slow phones.
+export function lightEnvelope(now:number,seen:number,since:number,ttl:number):number{
+ if(![now,seen,since,ttl].every(Number.isFinite)||now<seen||since>seen||ttl<=0)return 0
+ const age=now-seen
+ if(age>=ttl)return 0
+ const ease=(v:number)=>{const x=Math.max(0,Math.min(1,v));return x*x*(3-2*x)}
+ return ease((now-since)/110)*ease((ttl-age)/Math.min(85,ttl*.35))
+}
+
+type Pose={center:Cheek;width:number}
+export function discontinuousPose(before:Pose|null,after:Pose,aspect:number):boolean{
+ if(!before||!(before.width>0&&after.width>0&&aspect>0))return true
+ const shift=Math.hypot((before.center.x-after.center.x)*aspect,before.center.y-after.center.y)
+ return shift>Math.min(before.width,after.width)*.55||
+   Math.max(before.width,after.width)>Math.min(before.width,after.width)*1.6
+}

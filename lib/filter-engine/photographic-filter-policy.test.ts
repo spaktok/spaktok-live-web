@@ -1,6 +1,6 @@
 import {createRealityExecutionPlan} from './reality-pipeline'
 import {createStudioState} from './params'
-import {portraitLightMode,approachBalance,cheekBalance} from './portrait-light'
+import {portraitLightMode,approachBalance,cheekBalance,lightEnvelope,discontinuousPose} from './portrait-light'
 import {realityColorFragmentShader} from './renderer'
 import {realityGpuColorFragmentShader} from './reality-camera-gpu'
 import {describe,expect,it} from 'vitest'
@@ -124,5 +124,23 @@ describe('adaptive reflector metering',()=>{
   const ramp=(hz:number)=>Array.from({length:hz}).reduce<number>(v=>approachBalance(v,1,1000/hz),0)
   expect(ramp(30)).toBeCloseTo(ramp(60),6)
   expect(approachBalance(1,-1,16)).toBeGreaterThan(0)
+ })
+})
+
+describe('portrait motion safety',()=>{
+ it('starts softly, holds between detections and expires on a clock',()=>{
+  expect(lightEnvelope(100,100,100,230)).toBe(0)
+  expect(lightEnvelope(155,100,100,230)).toBeCloseTo(.5)
+  expect(lightEnvelope(230,220,100,230)).toBe(1)
+  expect(lightEnvelope(429,220,100,230)).toBeLessThan(.25)
+  expect(lightEnvelope(450,220,100,230)).toBe(0)
+  expect(lightEnvelope(1000,-Infinity,-Infinity,230)).toBe(0)
+ })
+ it('resets smoothing after a large translation or change in scale',()=>{
+  const pose={width:.3,center:{x:.5,y:.5}}
+  expect(discontinuousPose(null,pose,1)).toBe(true)
+  expect(discontinuousPose(pose,{...pose,center:{x:.53,y:.49}},1.8)).toBe(false)
+  expect(discontinuousPose(pose,{...pose,center:{x:.72,y:.49}},1.8)).toBe(true)
+  expect(discontinuousPose(pose,{...pose,width:.6},1)).toBe(true)
  })
 })
