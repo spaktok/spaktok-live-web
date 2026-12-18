@@ -1,3 +1,4 @@
+import {createPreviewMeter} from './preview-health'
 import {createRealityExecutionPlan} from './reality-pipeline'
 import {createStudioState} from './params'
 import {portraitLightMode,approachBalance,cheekBalance,lightEnvelope,discontinuousPose} from './portrait-light'
@@ -142,5 +143,33 @@ describe('portrait motion safety',()=>{
   expect(discontinuousPose(pose,{...pose,center:{x:.53,y:.49}},1.8)).toBe(false)
   expect(discontinuousPose(pose,{...pose,center:{x:.72,y:.49}},1.8)).toBe(true)
   expect(discontinuousPose(pose,{...pose,width:.6},1)).toBe(true)
+ })
+})
+
+describe('preview delivery health',()=>{
+ it('ignores repeated video frames and excludes the baseline sample',()=>{
+  const meter=createPreviewMeter()
+  meter.sample(0,0,null,true)
+  for(let i=1;i<=29;i++){
+   meter.sample(i*40-20,i-1,null,false)
+   meter.sample(i*40,i,null,true)
+  }
+  expect(meter.sample(1200,30,null,true)).toEqual({
+    frames:30,fps:25,p95Ms:40,longGaps:0,trackedPercent:null,renderedPercent:100,
+  })
+ })
+ it('counts gaps, stale poses and missing renderer frames separately',()=>{
+  const m=createPreviewMeter()
+  for(let i=0;i<20;i++)m.sample(i*50,i,i<16,i<19)
+  expect(m.sample(1200,20,false,true)).toMatchObject({
+    p95Ms:50,longGaps:1,trackedPercent:75,renderedPercent:95,
+  })
+ })
+ it('resets on a camera change, pause or backwards media clock',()=>{
+  const m=createPreviewMeter()
+  m.sample(0,10,true,true)
+  expect(m.sample(1400,0,true,true)).toBeNull()
+  m.reset()
+  expect(m.sample(5000,2,true,true)).toBeNull()
  })
 })

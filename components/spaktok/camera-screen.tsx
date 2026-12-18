@@ -600,10 +600,22 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
           ) : (
             <div className="flex flex-col items-start gap-1.5">
               {!faceArSelected&&visionMessage&&<span className="rounded-full bg-black/50 px-3 py-1 text-[11px] text-white/80">{visionMessage}</span>}
-              {camera.previewFps!==null&&
-                <span className="rounded-full border border-[#90aaff]/20 bg-black/55 px-2.5 py-1 font-mono text-[10px] tabular-nums text-[#acc4ff]">
-                  {camera.previewFps} FPS • Preview
-                </span>}
+              {camera.previewHealth&&
+                <details dir="rtl" className="relative z-30 text-xs text-white">
+                  <summary className="cursor-pointer rounded-full border border-white/20 bg-black/70 px-3 py-2 tabular-nums"
+                    aria-label="تفاصيل أداء المعاينة">
+                    <bdi>{camera.previewHealth.fps} FPS</bdi> · الأداء
+                  </summary>
+                  <div className="absolute left-1/2 mt-2 w-[min(16rem,75vw)] -translate-x-1/2 space-y-1.5 rounded-2xl border border-white/15 bg-black/90 p-3 text-right tabular-nums shadow-xl">
+                    <p className="font-bold">آخر {camera.previewHealth.frames} إطاراً جديداً</p>
+                    <p>زمن 95٪ من الفواصل ≤ {camera.previewHealth.p95Ms} مللي ثانية</p>
+                    <p>فجوات 100 مللي ثانية فأكثر: {camera.previewHealth.longGaps}</p>
+                    {camera.previewHealth.trackedPercent!==null&&<p>توفّر تتبّع الوجه: {camera.previewHealth.trackedPercent}٪</p>}
+                    <p>إطارات مرّت بالمحرك: {camera.previewHealth.renderedPercent}٪</p>
+                    {camera.previewHealth.renderedPercent<100&&<p className="text-amber-200">بعض الإطارات لم تمرّ بمعالجة الفلاتر.</p>}
+                    <p className="text-[11px] text-white/70">قياس محلي للمعاينة، يتجدد تلقائياً.</p>
+                  </div>
+                </details>}
               {camera.handMode!=='off'&&faceArSelected&&
                 <span className="rounded-full bg-black/65 px-3 py-1 text-[10px] font-medium text-white/85">
                   Hand interaction: {camera.handMode==='grabbed'?'holding object':camera.handMode==='returning'?'returning to face':'pinch near wearable'}
