@@ -82,15 +82,21 @@ export function ChatScreen({ onUserClick }: ChatScreenProps) {
   const [selected, setSelected] = useState<{ conversationId: string; other: OtherParticipant } | null>(null)
   const [opening, setOpening] = useState(false)
 
+  const inboxRequest = useRef(0)
+  const [searchFailed,setSearchFailed] = useState(false)
+  const [searchRetry,setSearchRetry] = useState(0)
   const refreshConversations = useCallback(async () => {
+    const request = ++inboxRequest.current
     try {
       const data = await listConversations()
+      if (request !== inboxRequest.current) return
       setConversations(data)
       setInboxError(null)
     } catch {
+      if (request !== inboxRequest.current) return
       setInboxError('تعذر تحميل الرسائل. تحقق من الاتصال وحاول مرة أخرى.')
     } finally {
-      setLoading(false)
+      if (request === inboxRequest.current) setLoading(false)
     }
   }, [])
 
@@ -100,9 +106,19 @@ export function ChatScreen({ onUserClick }: ChatScreenProps) {
 
     // Lightweight polling replaces the deleted Supabase Realtime provider.
     const timer = window.setInterval(() => {
-      if (document.visibilityState==='visible') void refreshConversations()
+      if (document.visibilityState==='visible' && navigator.onLine) void refreshConversations()
     }, 8000)
-    return () => window.clearInterval(timer)
+    const resume = () => {
+      if (!document.hidden && navigator.onLine) void refreshConversations()
+    }
+    window.addEventListener('online',resume)
+    document.addEventListener('visibilitychange',resume)
+    return () => {
+      inboxRequest.current++
+      window.clearInterval(timer)
+      window.removeEventListener('online',resume)
+      document.removeEventListener('visibilitychange',resume)
+    }
   }, [currentUserId, refreshConversations])
 
   // Debounced user search when the query is non-empty.
@@ -113,18 +129,22 @@ export function ChatScreen({ onUserClick }: ChatScreenProps) {
       setSearching(false)
       return
     }
+    let current = true
+    setUserResults([])
+    setSearchFailed(false)
     setSearching(true)
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
-        setUserResults(await searchUsers(q))
+        const results = await searchUsers(q)
+        if (current) setUserResults(results)
       } catch {
-        setUserResults([])
+        if (current) setSearchFailed(true)
       } finally {
-        setSearching(false)
+        if (current) setSearching(false)
       }
     }, 300)
-    return () => clearTimeout(t)
-  }, [searchQuery])
+    return () => { current = false; clearTimeout(timer) }
+  }, [searchQuery,searchRetry,currentUserId])
 
   const openConversationWith = async (u: UserSearchResult) => {
     setOpening(true)
@@ -190,7 +210,10 @@ export function ChatScreen({ onUserClick }: ChatScreenProps) {
       ) : showingSearch ? (
         /* User search results */
         <div className="px-4 py-2">
-          {userResults.length === 0 && !searching ? (
+          {searchFailed ? (
+            <ErrorState title="تعذّر البحث" description="تحقق من الاتصال ثم أعد المحاولة."
+              actionLabel="إعادة المحاولة" onAction={()=>setSearchRetry(n=>n+1)} />
+          ) : userResults.length === 0 && !searching ? (
             <p className="text-center text-sm text-white/40 py-8">لا يوجد مستخدمون مطابقون</p>
           ) : (
             userResults.map((u) => (

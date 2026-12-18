@@ -131,7 +131,9 @@ export default function SpakTok() {
 
   // Notifications Screen
   if (showNotifications) {
-    return <NotificationsScreen onBack={() => setShowNotifications(false)} />
+    return <NotificationsScreen onBack={() => setShowNotifications(false)}
+      onActor={id=>{setShowNotifications(false);handleUserClick(id)}}
+      onVideo={id=>{setShowNotifications(false);handleVideoClick(id)}} />
   }
 
   // Shop Screen
@@ -169,7 +171,7 @@ export default function SpakTok() {
                 {/* Feed Tabs */}
                 <div className="flex items-center justify-center gap-6 py-2 bg-black/25 backdrop-blur-sm">
                   <button
-                    onClick={() => setFeedType('forYou')}
+                    onClick={() => {setFocusedVideoId(null);setFeedType('forYou')}}
                     className={cn(
                       "text-sm font-semibold transition-all press-effect",
                       feedType === 'forYou' 
@@ -180,7 +182,7 @@ export default function SpakTok() {
                     {t('feed.forYou')}
                   </button>
                   <button
-                    onClick={() => setFeedType('following')}
+                    onClick={() => {setFocusedVideoId(null);setFeedType('following')}}
                     aria-pressed={feedType === 'following'}
                     className={cn(
                       "text-sm font-semibold transition-all press-effect",
@@ -192,7 +194,7 @@ export default function SpakTok() {
                     {t('feed.following')}
                   </button>
                   <button
-                    onClick={() => setFeedType('live')}
+                    onClick={() => {setFocusedVideoId(null);setFeedType('live')}}
                     aria-pressed={feedType === 'live'}
                     className={cn(
                       "flex items-center gap-1.5 text-sm font-semibold transition-all press-effect",
@@ -218,7 +220,7 @@ export default function SpakTok() {
               />
             ) : (
               <div className="absolute inset-0">
-                <VideoFeed key={feedType + (focusedVideoId || '')} feedType={feedType} initialVideoId={focusedVideoId} onUserClick={handleUserClick} onCreate={() => setShowCamera(true)} onDiscover={() => handleTabChange('discover')} />
+                <VideoFeed key={feedType + (focusedVideoId || '')} feedType={feedType} initialVideoId={focusedVideoId} onUserClick={handleUserClick} onCreate={() => handleTabChange('create')} onDiscover={() => handleTabChange('discover')} />
               </div>
             )}
           </div>

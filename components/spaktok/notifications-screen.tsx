@@ -1,11 +1,16 @@
 'use client'
+import {appendPage,advanceCursor} from '@/lib/native/page-window'
 import {useEffect,useRef,useState} from 'react'
 import {Bell,ChevronRight,Heart,MessageCircle,UserPlus,RefreshCw,Inbox} from 'lucide-react'
 import {relativeActivityTime} from '@/lib/native/activity-time'
 
 type Event={id:string;type:'follow'|'like'|'comment';createdAt:string;content:string;videoId:string|null;
   user:{id:string;username:string;displayName:string;avatar:string}}
-export function NotificationsScreen({onBack}:{onBack?:()=>void}){
+export function NotificationsScreen({onBack,onVideo,onActor}:{
+  onBack?:()=>void
+  onVideo?:(id:string)=>void
+  onActor?:(id:string)=>void
+}){
   const [items,setItems]=useState<Event[]>([])
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState(false)
@@ -13,11 +18,13 @@ export function NotificationsScreen({onBack}:{onBack?:()=>void}){
   const [nextCursor,setNextCursor]=useState<string|null>(null)
   const [loadingMore,setLoadingMore]=useState(false)
   const [moreError,setMoreError]=useState(false)
+  const cursors=useRef(new Set<string>())
   const moreController=useRef<AbortController|null>(null)
   useEffect(()=>{
     const controller=new AbortController()
     moreController.current?.abort()
     moreController.current=null
+    cursors.current.clear()
     setLoadingMore(false)
     setMoreError(false)
     setNextCursor(null)
@@ -27,7 +34,11 @@ export function NotificationsScreen({onBack}:{onBack?:()=>void}){
         const r=await fetch('/api/native/notifications',{cache:'no-store',signal:controller.signal})
         if(!r.ok)throw Error('notifications_unavailable')
         const payload=await r.json() as {items?:Event[];nextCursor?:string|null}
-        if(!controller.signal.aborted){setItems(payload.items||[]);setNextCursor(payload.nextCursor||null)}
+        if(!Array.isArray(payload.items))throw Error('invalid_notifications')
+        if(!controller.signal.aborted){
+          setItems(appendPage([],payload.items))
+          setNextCursor(advanceCursor(cursors.current,payload.nextCursor))
+        }
       }catch{if(!controller.signal.aborted)setError(true)}
       finally{if(!controller.signal.aborted)setLoading(false)}
     }
@@ -35,7 +46,7 @@ export function NotificationsScreen({onBack}:{onBack?:()=>void}){
     return ()=>{controller.abort();moreController.current?.abort()}
   },[retries])
   const loadMore=async()=>{
-    if(!nextCursor||loadingMore)return
+    if(moreController.current||!nextCursor||loadingMore)return
     const controller=new AbortController()
     moreController.current=controller
     setLoadingMore(true);setMoreError(false)
@@ -44,11 +55,10 @@ export function NotificationsScreen({onBack}:{onBack?:()=>void}){
       if(!r.ok)throw Error('notifications_unavailable')
       const payload=await r.json() as {items?:Event[];nextCursor?:string|null}
       if(controller.signal.aborted)return
-      setItems(prev=>{
-        const existing=new Set(prev.map(x=>x.id))
-        return [...prev,...(payload.items||[]).filter(x=>!existing.has(x.id))]
-      })
-      setNextCursor(payload.nextCursor||null)
+      const rows=payload.items
+      if(!Array.isArray(rows))throw Error('invalid_notifications')
+      setItems(prev=>appendPage(prev,rows))
+      setNextCursor(advanceCursor(cursors.current,payload.nextCursor))
     }catch{if(!controller.signal.aborted)setMoreError(true)}
     finally{if(moreController.current===controller){moreController.current=null;setLoadingMore(false)}}
   }
@@ -78,11 +88,15 @@ export function NotificationsScreen({onBack}:{onBack?:()=>void}){
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#3553ae]/20 text-[#aac1ff]">{icon(event.type)}</span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-1.5">
-                <span className="text-sm font-bold">{event.user.displayName}</span>
+                <button type="button" disabled={!onActor} onClick={()=>onActor?.(event.user.id)}
+                  className="min-h-10 text-start text-sm font-bold hover:underline">{event.user.displayName}</button>
                 <span className="text-xs text-white/60">{label(event)}</span>
               </div>
               {event.type==='comment'&&<p className="mt-2 line-clamp-2 rounded-lg bg-white/[.05] px-3 py-2 text-xs text-white/70">{event.content}</p>}
               <p className="mt-2 text-[11px] text-white/35">{relativeActivityTime(event.createdAt)}</p>
+              {event.videoId && onVideo && <button type="button"
+                className="mt-2 min-h-11 rounded-xl bg-indigo-400/15 px-4 text-sm text-indigo-100"
+                onClick={()=>{if(event.videoId)onVideo(event.videoId)}}>مشاهدة الفيديو</button>}
             </div>
           </article>
         ))}

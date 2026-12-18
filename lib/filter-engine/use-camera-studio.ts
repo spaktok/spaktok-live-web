@@ -156,7 +156,12 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
     handsRequestedRef.current=query.get('realityHands')==='1'
   },[])
 
+  // A permission prompt can resolve after a switch or after unmount.
+  const cameraRequest = useRef(0)
   const stopStream = useCallback(() => {
+    cameraRequest.current++
+    const video = videoRef.current
+    if (video && video.srcObject === streamRef.current) video.srcObject = null
     streamRef.current?.getTracks().forEach((track) => track.stop())
     streamRef.current = null
   }, [])
@@ -169,6 +174,8 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
       }
       setStatus('starting')
       stopStream()
+      const request = cameraRequest.current
+      const current = () => request === cameraRequest.current
       try {
         // A fresh stream per facing mode is the only reliable way to switch cameras on iOS and Android.
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -180,6 +187,10 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
           },
           audio: audio ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true } : false,
         })
+        if (!current()) {
+          stream.getTracks().forEach(track => track.stop())
+          return
+        }
         streamRef.current = stream
         const track = stream.getVideoTracks()[0]
         const settings = track.getSettings()
@@ -204,13 +215,16 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
         }
         // Native HTML video and the transparent Face AR layer can still work
         // on phones where the WebGL color renderer cannot initialize.
+        if (!current()) return
         setStatus('ready')
 
         navigator.mediaDevices
           .enumerateDevices()
-          .then((devices) => setHasMultipleCameras(devices.filter((device) => device.kind === 'videoinput').length > 1))
+          .then((devices) => current() && setHasMultipleCameras(devices.filter((device) => device.kind === 'videoinput').length > 1))
           .catch(() => undefined)
       } catch (error) {
+        if (!current()) return
+        stopStream()
         const name = (error as DOMException)?.name
         setStatus(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'error')
       }

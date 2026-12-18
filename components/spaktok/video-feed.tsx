@@ -1,4 +1,5 @@
 'use client'
+import {appendPage,advanceCursor} from '@/lib/native/page-window'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { VideoCard } from './video-card'
@@ -21,6 +22,7 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
   const containerRef = useRef<HTMLDivElement>(null)
   const [videos, setVideos] = useState<Video[]>([])
   const [isFeedLoading, setIsFeedLoading] = useState(true)
+  const [revision,setRevision]=useState(0)
   const [feedError, setFeedError] = useState(false)
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
@@ -34,6 +36,7 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
   }, [])
   const qaSummary = summarizePlayback(samples)
 
+  const cursors=useRef(new Set<string>())
   const loadMoreAbortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -71,6 +74,9 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
 
   useEffect(() => {
     const controller = new AbortController()
+    cursors.current.clear()
+    setIsFeedLoading(true)
+    setFeedError(false)
     fetch(`/api/feed?limit=12&source=${feedType}${initialVideoId ? `&videoId=${encodeURIComponent(initialVideoId)}` : ''}`, { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('Feed unavailable')
@@ -78,8 +84,9 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
       })
       .then((payload) => {
         if (!Array.isArray(payload.videos)) throw new Error('invalid_feed')
-        setVideos(payload.videos)
-        setNextCursor(payload.nextCursor ?? null)
+        if(controller.signal.aborted)return
+        setVideos(appendPage([],payload.videos))
+        setNextCursor(advanceCursor(cursors.current,payload.nextCursor))
         setActiveIndex(0)
         setFeedError(false)
       })
@@ -90,10 +97,10 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
         if (!controller.signal.aborted) setIsFeedLoading(false)
       })
     return () => controller.abort()
-  }, [feedType, initialVideoId])
+  }, [feedType, initialVideoId, revision])
 
   const loadMore = useCallback(async () => {
-    if (!nextCursor || isLoadingMore || loadMoreError || isFeedLoading) return
+    if (loadMoreAbortRef.current || !nextCursor || isLoadingMore || loadMoreError || isFeedLoading) return
     const controller = new AbortController()
     loadMoreAbortRef.current = controller
     setIsLoadingMore(true)
@@ -106,12 +113,9 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
       const payload = await response.json() as { videos?: Video[]; nextCursor?: string | null }
       if (!Array.isArray(payload.videos)) throw new Error('invalid_feed_page')
       if (controller.signal.aborted) return
-      setVideos((current) => {
-        const known = new Set(current.map((video) => video.id))
-        return [...current, ...payload.videos!.filter((video) => !known.has(video.id))]
-      })
-      // If the upstream returns a repeated cursor, fail closed to avoid request loops.
-      setNextCursor(payload.nextCursor && payload.nextCursor !== nextCursor ? payload.nextCursor : null)
+      const rows=payload.videos
+      setVideos(current=>appendPage(current,rows))
+      setNextCursor(advanceCursor(cursors.current,payload.nextCursor))
       setLoadMoreError(false)
     } catch {
       if (!controller.signal.aborted) setLoadMoreError(true)
@@ -123,10 +127,10 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
 
   // Load the next page before reaching the end of the current one.
   useEffect(() => {
-    if (!isFeedLoading && nextCursor && activeIndex >= videos.length - 4) {
+    if (isVisible && !isFeedLoading && nextCursor && activeIndex >= videos.length - 4) {
       void loadMore()
     }
-  }, [activeIndex, videos.length, nextCursor, isFeedLoading, loadMore])
+  }, [isVisible, activeIndex, videos.length, nextCursor, isFeedLoading, loadMore])
 
   const updateActiveIndex = useCallback(() => {
     const container = containerRef.current
@@ -242,7 +246,7 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
             {!feedError&&!initialVideoId&&<button type="button" onClick={onCreate} className="rounded-2xl bg-[#8faaff] px-5 py-3 text-sm font-semibold text-[#0b1530]">
               <Clapperboard className="ml-2 inline size-4"/> إنشاء محتوى
             </button>}
-            {feedError&&<button type="button" onClick={()=>window.location.reload()} className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-black">
+            {feedError&&<button type="button" onClick={()=>setRevision(n=>n+1)} className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-black">
               <RefreshCw className="ml-2 inline size-4"/> إعادة المحاولة
             </button>}
           </div>
@@ -251,7 +255,7 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
       {videos.map((video, index) => {
         const isWithinWindow = Math.abs(index - activeIndex) <= 1
         const isActive = index === activeIndex
-        const shouldPrecache = canPrecache && index === activeIndex + 1 && preloadNext
+        const shouldPrecache = isVisible && canPrecache && index === activeIndex + 1 && preloadNext
         return (
           <div key={video.id} className="h-full w-full snap-start snap-always" style={{ scrollSnapAlign: 'start' }}>
             {isWithinWindow ? (
