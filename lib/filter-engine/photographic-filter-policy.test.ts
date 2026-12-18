@@ -1,6 +1,6 @@
 import {createRealityExecutionPlan} from './reality-pipeline'
 import {createStudioState} from './params'
-import {portraitLightMode} from './portrait-light'
+import {portraitLightMode,approachBalance,cheekBalance} from './portrait-light'
 import {realityColorFragmentShader} from './renderer'
 import {realityGpuColorFragmentShader} from './reality-camera-gpu'
 import {describe,expect,it} from 'vitest'
@@ -86,7 +86,7 @@ describe('shared photographic admission',()=>{
 })
 
 describe('face-local portrait lighting',()=>{
- it.each(['spk-window-key','spk-satin-light','spk-shadow-fill'])('tracks only when needed: %s',id=>{
+ it.each(['spk-adaptive-fill','spk-window-key','spk-satin-light','spk-shadow-fill'])('tracks only when needed: %s',id=>{
   const state=createStudioState(id)
   expect(safePhotoLook(id)).toBe(id)
   expect(portraitLightMode(id)).toBeGreaterThan(0)
@@ -98,5 +98,31 @@ describe('face-local portrait lighting',()=>{
   expect(block(realityColorFragmentShader)).toContain('uHasFace>0.5')
   expect(block(realityColorFragmentShader)).toEqual(block(realityGpuColorFragmentShader))
   expect(portraitLightMode('original')).toBe(0)
+ })
+})
+
+describe('adaptive reflector metering',()=>{
+ function patch(left:number,right:number){
+  const pixels=new Uint8ClampedArray(72)
+  for(let i=0;i<18;i++){
+   const v=i%6<3?left:right
+   pixels.set([v,v,v,255],4*i)
+  }
+  return pixels
+ }
+ it('reverses with lighting and ignores isolated reflections',()=>{
+  const a=patch(75,150)
+  a.fill(255,0,4)
+  expect(cheekBalance(a)).toBeGreaterThan(.8)
+  expect(cheekBalance(a)).toBeCloseTo(-cheekBalance(patch(150,75)))
+ })
+ it('keeps balanced, invalid and clipped samples neutral',()=>{
+  for(const sample of [patch(125,126),patch(0,100),patch(180,255),new Uint8ClampedArray(0)])
+   expect(Math.abs(cheekBalance(sample))).toBe(0)
+ })
+ it('smooths transitions independently of refresh rate',()=>{
+  const ramp=(hz:number)=>Array.from({length:hz}).reduce<number>(v=>approachBalance(v,1,1000/hz),0)
+  expect(ramp(30)).toBeCloseTo(ramp(60),6)
+  expect(approachBalance(1,-1,16)).toBeGreaterThan(0)
  })
 })

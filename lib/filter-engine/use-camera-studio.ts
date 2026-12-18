@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {portraitLightMode} from './portrait-light'
+import {portraitLightMode,approachBalance,sampleCheeks} from './portrait-light'
 import { FilterRenderer, type FaceGeometry, type RenderInput } from './renderer'
 import { isFace3DSelected, neutralBeauty, neutralColor, neutralEffects, neutralFaceFx, resolveColor, type StudioState } from './params'
 import { composeRealityFrame } from './reality-compositor'
@@ -579,6 +579,8 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
       }
     }
 
+    let cheekMeter:CanvasRenderingContext2D|null=null
+    let sampleAt=-Infinity,previousFrame=0,balance=0,targetBalance=0
     const draw = () => {
       if (stopped) return
       const now = performance.now()
@@ -586,6 +588,26 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
         runVision(now).catch(() => { faceRef.current=null; setVision('unavailable') })
         const current = stateRef.current
         const original = compareRef.current
+        const lightMode=original?0:portraitLightMode(current.presetId)
+        if(lightMode===4 && faceRef.current && current.intensity>0){
+          if(now-previousFrame>500){balance=0;sampleAt=-Infinity}
+          if(now-sampleAt>=125){
+            sampleAt=now
+            try{
+              if(!cheekMeter){
+                const sampler=document.createElement('canvas')
+                sampler.width=6;sampler.height=3
+                cheekMeter=sampler.getContext('2d',{willReadFrequently:true})
+              }
+              targetBalance=cheekMeter?sampleCheeks(cheekMeter,video,faceRef.current):0
+            }catch{targetBalance=0}
+          }
+          balance=approachBalance(balance,targetBalance,now-previousFrame)
+        }else{
+          balance=targetBalance=0
+          sampleAt=-Infinity
+        }
+        previousFrame=now
         // Local 32x18 metering (2 Hz maximum). Never transmit, retain, or
         // upload sampled camera pixels. Ignore sampling errors on mobile.
         if(!original&&smartPhotoRef.current&&now-photoSampleMsRef.current>=500){
@@ -669,7 +691,8 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
             const cameraInput:RenderInput|undefined=candidate?{
               source:video,
               color:photographicColor,
-              portraitMode:original?0:portraitLightMode(current.presetId),
+              portraitMode:lightMode,
+              portraitBalance:balance,
               portraitAmount:original?0:current.intensity,
               beauty:original?neutralBeauty:beauty,
               effects:original?neutralEffects:current.effects,
@@ -705,7 +728,8 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
             filteredFrameReadyRef.current=rendererRef.current.render({
               source:video,
               color:photographicColor,
-              portraitMode:original?0:portraitLightMode(current.presetId),
+              portraitMode:lightMode,
+              portraitBalance:balance,
               portraitAmount:original?0:current.intensity,
               beauty:original?neutralBeauty:beauty,
               effects:original?neutralEffects:current.effects,

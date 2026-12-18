@@ -48,7 +48,7 @@ export function realityCoverCrop(sourceW:number,sourceH:number,outW:number,outH:
 
 const FLOATS=[
   'uTime','uMirror','uAspect','uHasFace','uFaceWidth','uMouthWidth',
-  'uPortraitMode','uPortraitAmount','uSmooth','uWhiten','uSlim','uEyes','uJaw','uNoseSlim','uLipstick','uBlush','uMorphStrength','uHasLiveWarp',
+  'uPortraitBalance','uPortraitMode','uPortraitAmount','uSmooth','uWhiten','uSlim','uEyes','uJaw','uNoseSlim','uLipstick','uBlush','uMorphStrength','uHasLiveWarp',
   'uHasMask','uBgBlur','uBgMode','uFx','uFxAmount','uClarity',
   'uExposure','uContrast','uSaturation','uVibrance','uTemperature','uTint',
   'uHighlights','uShadows','uHue','uFade','uSharpen','uVignette','uGrain',
@@ -244,6 +244,7 @@ export class RealityGpuCameraLayer {
       this.lastLiveWarp=warp
     }
     const beauty=input.beauty,color=input.color,effects=input.effects
+    this.n('uPortraitBalance',input.portraitBalance??0)
     this.n('uPortraitMode',input.portraitMode??0)
     this.n('uPortraitAmount',input.portraitAmount??0)
     this.n('uSmooth',beauty.smooth);this.n('uWhiten',beauty.whiten)

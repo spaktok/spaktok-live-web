@@ -28,6 +28,7 @@ export interface FaceGeometry {
 }
 
 export interface RenderInput {
+  portraitBalance?:number
   portraitMode?:number
   portraitAmount?:number
   source: TexImageSource & { videoWidth?: number; videoHeight?: number; width?: number; height?: number }
@@ -90,6 +91,7 @@ uniform float uFx;
 uniform float uFxAmount;
 uniform float uClarity;
 
+uniform float uPortraitBalance;
 uniform float uPortraitMode;
 uniform float uPortraitAmount;
 uniform float uSmooth;
@@ -487,8 +489,12 @@ void main() {
       }else if(uPortraitMode<2.5){
         float sheen=smoothstep(0.48,0.94,y);
         gain=0.045*(1.0-sheen)*shoulder-0.115*sheen;
-      }else{
+      }else if(uPortraitMode<3.5){
         gain=0.39*(1.0-smoothstep(0.08,0.63,y))*shoulder;
+      }else{
+        float darker=1.0-smoothstep(-0.25,0.20,q.x*sign(uPortraitBalance));
+        float fill=0.44*abs(uPortraitBalance)*darker;
+        gain=fill*shoulder*(1.0-smoothstep(0.24,0.82,y));
       }
       gain*=weight*clamp(uPortraitAmount,0.0,1.0)*smoothstep(0.015,0.10,y);
       color*=1.0+min(gain,max(0.0,0.998/max(peak,0.001)-1.0));
@@ -788,6 +794,7 @@ export class FilterRenderer {
     this.set1('uMorphStrength',morph?.strength??0)
     gl.uniform3f(this.uniform('uMorphContour'),morph?.cheeks??0,morph?.jaw??0,morph?.chin??0)
     gl.uniform3f(this.uniform('uMorphDetail'),morph?.eyes??0,morph?.nose??0,morph?.lips??0)
+    this.set1('uPortraitBalance',input.portraitBalance??0)
     this.set1('uPortraitMode', input.portraitMode??0)
     this.set1('uPortraitAmount', input.portraitAmount??0)
     this.set1('uSmooth', beauty.smooth)
