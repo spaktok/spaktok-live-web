@@ -53,6 +53,8 @@ export function estimatePortraitPhotographicLight(
  * Raw camera sampling can never recover detail already lost to sensor noise.
  */
 export function targetPhotographicCorrection(light:AmbientLightEstimate):PhotographicCorrection{
+ // Missing camera telemetry is not evidence of a dark scene.
+ if(!Number.isFinite(light.brightness))return NEUTRAL_PHOTOGRAPHIC_CORRECTION
  const brightness=clamp(light.brightness,0,1)
  const warmth=clamp(light.warmth,-.35,.35)
  const dark=clamp((.44-brightness)/.32,0,1)
