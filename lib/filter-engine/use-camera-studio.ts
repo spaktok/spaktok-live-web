@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {portraitLightMode,approachBalance,sampleCheeks,lightEnvelope,discontinuousPose} from './portrait-light'
+import {createPreviewMeter,type PreviewHealth} from './preview-health'
 import { FilterRenderer, type FaceGeometry, type RenderInput } from './renderer'
 import { isFace3DSelected, neutralBeauty, neutralColor, neutralEffects, neutralFaceFx, resolveColor, type StudioState } from './params'
 import { composeRealityFrame } from './reality-compositor'
@@ -105,7 +106,7 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
   const inferenceMsRef = useRef(0)
   const visionBusyRef = useRef(false)
   const activeRef = useRef(!paused)
-  const fpsRef = useRef({last:0,frames:0})
+  const meterRef=useRef<ReturnType<typeof createPreviewMeter>|null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const compareRef = useRef(false)
@@ -123,7 +124,8 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
   const [zoomRange, setZoomRange] = useState<{ min: number; max: number } | null>(null)
   const [zoom, setZoomState] = useState(1)
   const [recording, setRecording] = useState(false)
-  const [previewFps,setPreviewFps] = useState<number | null>(null)
+  const [previewHealth,setPreviewHealth]=useState<PreviewHealth|null>(null)
+  const previewFps=previewHealth?.fps??null
   const [liveMeshInfo,setLiveMeshInfo]=useState<{
     triangleCount:number;vertexCount:number;levels:number;measuredLandmarks:number;tracking:boolean;warpActive:boolean
   }|null>(null)
@@ -148,6 +150,8 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
   compositeArRef.current = executionPlan.faceOverlay
 
   const needsFace = executionPlan.trackFace||liveFaceMesh
+  const trackingExpected=useRef(needsFace)
+  trackingExpected.current=needsFace
   const needsMask = executionPlan.trackPerson
 
   useEffect(()=>{
@@ -410,6 +414,8 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
     if (status !== 'ready') return
     const video = videoRef.current as VideoWithFrameCallback | null
     if (!video) return
+    const meter=createPreviewMeter()
+    meterRef.current=meter
     let frameId = 0
     let stopped = false
     let lostFrames = 0
@@ -428,7 +434,7 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
       livePreviousPointsRef.current=null
       livePreviousTimestampRef.current=0
     }
-    const hide=()=>{if(document.hidden){epoch++;clearPose();maskRef.current=null;trackedHandsRef.current=[]}}
+    const hide=()=>{if(document.hidden){epoch++;meter.reset();setPreviewHealth(null);clearPose();maskRef.current=null;trackedHandsRef.current=[]}}
     document.addEventListener('visibilitychange',hide)
 
     const runVision = async (now: number) => {
@@ -788,17 +794,16 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
         // Integrated GPU v2 records Three.js's final canvas directly.
         if(frameUsedGpu2)filteredFrameReadyRef.current=false
         if(recordingCompositeRef.current)drawCompositeFrame(video,facing,overlay)
-        const fps=fpsRef.current
-        fps.frames+=1
-        if(fps.last===0)fps.last=now
-        else if(now-fps.last>=1200){
-          const actualFps=Math.round(1000*fps.frames/(now-fps.last))
-          liveFpsRef.current=actualFps
-          setPreviewFps(actualFps)
+        const trackExpected=trackingExpected.current
+        const quality=meter.sample(now,video.currentTime,
+          trackExpected?Boolean(faceRef.current&&now-seen<ttl):null,
+          frameUsedGpu2||filteredFrameReadyRef.current)
+        if(quality){
+          liveFpsRef.current=quality.fps
+          setPreviewHealth(quality)
           // CPU submission time and draw calls, not actual GPU execution time.
           setGpu2Metrics(frameUsedGpu2?threeEngineRef.current?.lastGpuStats??null:null)
           setHandMode(handsRequestedRef.current?threeEngineRef.current?.lastHandInteraction?.state??'mounted':'off')
-          fps.last=now;fps.frames=0
         }
       }
       schedule()
@@ -811,6 +816,7 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
     schedule()
     return () => {
       stopped = true
+      meterRef.current=null
       document.removeEventListener('visibilitychange',hide)
       clearPose()
       maskRef.current=null
@@ -819,6 +825,12 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
       cancelAnimationFrame(frameId)
     }
   }, [status, facing])
+
+  useEffect(()=>{
+    meterRef.current?.reset()
+    liveFpsRef.current=null
+    setPreviewHealth(null)
+  },[status,facing,paused,state.presetId,state.face.id,needsFace,liveFaceMesh])
 
   const flip = useCallback(() => {
     faceRef.current = null
@@ -954,6 +966,7 @@ export function useCameraStudio({ state, localPhotoFaceFile=null, firstGpuPilotF
     zoom,
     recording,
     previewFps,
+    previewHealth,
     retry: () => start(facing),
     flip,
     setTorch,
