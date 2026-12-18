@@ -53,6 +53,8 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
   const [commentsLoading, setCommentsLoading] = useState(false)
   const [commentsError, setCommentsError] = useState<string | null>(null)
   const [commentSubmitting, setCommentSubmitting] = useState(false)
+  const [duration,setDuration]=useState(0)
+  const [speed,setSpeed]=useState(1)
   const [progress, setProgress] = useState(0)
   const [isDownloading, setIsDownloading] = useState(false)
   const [shareStatus, setShareStatus] = useState<string | null>(null)
@@ -65,11 +67,9 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
   useEffect(() => {
     if (!showComments) return
     if (!UUID.test(video.id)) {
-      setComments([
-        { id: 'demo-1', content: 'محتوى رهيب!', user: { displayName: video.user.displayName, avatarUrl: video.user.avatar } },
-        { id: 'demo-2', content: 'أحببت الفكرة، استمر', user: { displayName: video.user.displayName, avatarUrl: video.user.avatar } },
-        { id: 'demo-3', content: 'أين تم تصوير هذا؟', user: { displayName: video.user.displayName, avatarUrl: video.user.avatar } },
-      ])
+      setComments([])
+      setCommentsLoading(false)
+      setCommentsError('التعليقات غير متاحة لهذا المقطع.')
       return
     }
 
@@ -81,7 +81,9 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
         if (!response.ok) throw new Error('comments_unavailable')
         return response.json() as Promise<{ comments?: VideoComment[] }>
       })
-      .then((payload) => setComments(Array.isArray(payload.comments) ? payload.comments : []))
+      .then((payload) => {
+        if (!controller.signal.aborted) setComments(Array.isArray(payload.comments) ? payload.comments : [])
+      })
       .catch(() => {
         if (!controller.signal.aborted) setCommentsError('تعذر تحميل التعليقات. حاول مجددًا.')
       })
@@ -140,14 +142,22 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
     }
   }, [isActive, shouldPrecache])
 
+  useEffect(()=>{
+    const media=videoRef.current
+    if(media)media.playbackRate=isActive?speed:1
+    return ()=>{
+      if(tapTimeoutRef.current)clearTimeout(tapTimeoutRef.current)
+    }
+  },[isActive,speed,video.id])
+
   const handleVideoTap = () => {
+    if(!isActive)return
     if (tapTimeoutRef.current) clearTimeout(tapTimeoutRef.current)
     tapTimeoutRef.current = setTimeout(() => {
       const media = videoRef.current
       if (!media) return
       if (media.paused) {
-        media.play().catch(() => {})
-        setIsPlaying(true)
+        void media.play().catch(()=>{if(videoRef.current===media)setIsPlaying(false)})
       } else {
         media.pause()
         setIsPlaying(false)
@@ -214,7 +224,7 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
 
   const handleTimeUpdate = () => {
     const current = videoRef.current
-    if (current?.duration) {
+    if (current?.duration && Number.isFinite(current.duration)) {
       const ratio = current.currentTime / current.duration
       setProgress(ratio * 100)
       onProgress?.(ratio)
@@ -260,6 +270,11 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
         onClick={handleVideoTap}
         onDoubleClick={handleDoubleTap}
         onTouchEnd={handleTouchEnd}
+        onDurationChange={e=>{
+          const seconds=e.currentTarget.duration
+          setDuration(Number.isFinite(seconds)&&seconds>0?seconds:0)
+        }}
+        onLoadedMetadata={e=>{e.currentTarget.playbackRate=isActive?speed:1}}
         onTimeUpdate={handleTimeUpdate}
         poster={video.thumbnailUrl}
         preload={isActive ? 'auto' : shouldPrecache ? 'metadata' : 'none'}
@@ -315,9 +330,27 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
 
       {/* Overlay Gradient */}
       <div className="video-overlay absolute inset-0 pointer-events-none" />
-      <div className="absolute inset-x-0 bottom-0 z-10 h-0.5 bg-white/15" aria-label="تقدم الفيديو">
-        <div className="progress-gradient h-full transition-[width] duration-300" style={{ width: `${progress}%` }} />
-      </div>
+      {isActive && duration>0 && !showComments && !playbackError && (
+        <div dir="ltr" className="absolute inset-x-3 z-10 flex items-center gap-2 text-[11px] text-white tabular-nums"
+          style={{bottom:'calc(3.75rem + env(safe-area-inset-bottom))'}}>
+          <span className="rounded bg-black/50 px-1">{Math.floor(duration*progress/100)} / {Math.ceil(duration)}s</span>
+          <input type="range" min={0} max={100} step={0.1} aria-label="تقدّم الفيديو"
+            aria-valuetext={Math.floor(duration*progress/100)+' ثانية من '+Math.ceil(duration)}
+            className="h-10 min-w-0 flex-1 touch-none accent-white" value={progress}
+            onChange={event=>{
+              const media=videoRef.current
+              if(!media || !Number.isFinite(media.duration))return
+              const next=event.currentTarget.valueAsNumber
+              media.currentTime=media.duration*next/100
+              setProgress(next)
+            }}/>
+          <select aria-label="سرعة التشغيل" value={speed}
+            className="h-10 rounded-xl bg-black/60 px-1 text-xs"
+            onChange={e=>setSpeed(Number(e.target.value))}>
+            {[0.5,0.75,1,1.25,1.5,2].map(rate=><option key={rate} value={rate}>{rate}×</option>)}
+          </select>
+        </div>
+      )}
 
       {/* Right Actions */}
       <div className="absolute right-3 bottom-32 flex flex-col items-center gap-5">
@@ -523,14 +556,13 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
               onSubmit={async (event) => {
                 event.preventDefault()
                 const content = commentText.trim()
-                if (!content || commentSubmitting) return
+                if (!content || commentsLoading || commentSubmitting) return
                 if (content.length > 500) {
                   setCommentsError('الحد الأقصى للتعليق 500 حرف.')
                   return
                 }
                 if (!UUID.test(video.id)) {
-                  setComments((current) => [...current, { id: `demo-${Date.now()}`, content, user: { displayName: 'أنت' } }])
-                  setCommentText('')
+                  setCommentsError('هذا المقطع لا يقبل التعليقات.')
                   return
                 }
                 setCommentSubmitting(true)
@@ -553,8 +585,8 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
                 }
               }}
             >
-              <input value={commentText} maxLength={500} onChange={(event) => setCommentText(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/35" placeholder="أضف تعليقاً..." aria-label="أضف تعليقاً" />
-              <button type="submit" disabled={commentSubmitting || !commentText.trim()} className="text-[#ffffff] press-effect disabled:opacity-40" aria-label="إرسال التعليق"><Send className="size-4" /></button>
+              <input disabled={commentSubmitting || !UUID.test(video.id)} value={commentText} maxLength={500} onChange={(event) => setCommentText(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/35" placeholder="أضف تعليقاً..." aria-label="أضف تعليقاً" />
+              <button type="submit" disabled={commentSubmitting || commentsLoading || !UUID.test(video.id) || !commentText.trim()} className="text-[#ffffff] press-effect disabled:opacity-40" aria-label="إرسال التعليق"><Send className="size-4" /></button>
             </form>
           </div>
         </div>

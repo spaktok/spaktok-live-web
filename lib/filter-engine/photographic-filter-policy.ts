@@ -12,6 +12,8 @@ export function isPublicPhotographicFaceFx(id:FaceFxId):boolean{
  if(id==='3d-photo-face'||id==='3d-first-gpu-pilot'||
     id==='3d-royal-crown-v2'||id==='3d-gold-crown')
   return false // Never substitute old crown for the private V2 asset
+ // New styles must be explicitly admitted, even when tracking is available.
+ if(!['face-morph','3d-makeup-soft','3d-makeup-rose','3d-makeup-bridal'].includes(id))return false
  const definition=getFaceRealityEffect(id)
  if(!definition)return false
  const stage=photographicStage(definition)
@@ -41,11 +43,14 @@ export function safeInitialCameraFaceFx(
 /** These operate on real camera pixels with the existing graded GPU pipeline.
  * They do not generate synthetic skin texture or change a person's identity.
  */
-const PHOTO_LOOK_IDS=[
- 'original','spk-natural-portrait','spk-studio-portrait','spk-clear-detail',
- 'spk-luminous-face','spk-warm-skin','spk-cool-portrait',
- 'spk-night-live','spk-candlelight','spk-diamond-light',
+export const PHOTO_LOOK_IDS=[
+ 'original','spk-natural-portrait','spk-studio-portrait','spk-warm-skin',
+ 'spk-cool-portrait','spk-night-live','spk-portrait-cinema','mono',
 ] as const
+
+export function safePhotoLook(id:string):string {
+ return PHOTO_LOOK_IDS.some(look=>look===id)?id:'original'
+}
 
 export const PHOTOGRAPHIC_CAMERA_LOOKS=PHOTO_LOOK_IDS.map(id=>{
  const preset=filterPresets.find(p=>p.id===id)

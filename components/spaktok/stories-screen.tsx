@@ -14,13 +14,17 @@ interface StoriesScreenProps {
 export function StoriesScreen({ onStoryClick, onAddStory }: StoriesScreenProps) {
   const [stories, setStories] = useState<Story[]>([])
   const [loading, setLoading] = useState(true)
+  const [revision,setRevision]=useState(0)
   const [error, setError] = useState(false)
 
   useEffect(() => {
     let active = true
+    const controller=new AbortController()
+    setLoading(true)
+    setError(false)
     const loadStories = async () => {
       try {
-        const response = await fetch('/api/native/stories', { cache: 'no-store' })
+        const response = await fetch('/api/native/stories', { cache: 'no-store',signal:controller.signal })
         if (!response.ok) throw new Error('stories_unavailable')
         const data = await response.json() as { stories?: Array<Story & {createdAt:string;expiresAt:string}> }
         if (!active) return
@@ -30,11 +34,19 @@ export function StoriesScreen({ onStoryClick, onAddStory }: StoriesScreenProps) 
           createdAt: new Date(row.createdAt), expiresAt: new Date(row.expiresAt),
         })))
       } catch { if (active) setError(true) }
-      setLoading(false)
+      if(active)setLoading(false)
     }
     void loadStories()
-    return () => { active = false }
-  }, [])
+    const reload=()=>{if(!document.hidden && navigator.onLine)setRevision(n=>n+1)}
+    window.addEventListener('online',reload)
+    document.addEventListener('visibilitychange',reload)
+    return () => {
+      active = false
+      controller.abort()
+      window.removeEventListener('online',reload)
+      document.removeEventListener('visibilitychange',reload)
+    }
+  }, [revision])
 
   return (
     <section className="min-h-dvh pb-28" aria-labelledby="stories-heading">
@@ -58,7 +70,9 @@ export function StoriesScreen({ onStoryClick, onAddStory }: StoriesScreenProps) 
           {loading ? (
             <div className="py-16 text-center text-sm text-white/60" role="status">جارٍ تحميل القصص...</div>
           ) : error ? (
-            <div className="py-16 text-center text-sm text-white/60" role="status">تعذر تحميل القصص حالياً.</div>
+            <div className="py-16 text-center text-sm text-white/60" role="status">تعذر تحميل القصص حالياً.
+              <button type="button" className="mx-auto mt-3 block rounded-xl bg-white/10 px-4 py-3 text-white"
+                onClick={()=>setRevision(n=>n+1)}>إعادة المحاولة</button></div>
           ) : stories.length === 0 ? (
             <div className="py-16 text-center text-sm text-white/60" role="status">لا توجد قصص نشطة بعد.</div>
           ) : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">

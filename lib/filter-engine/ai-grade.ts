@@ -1,11 +1,13 @@
 import { z } from 'zod'
-import { backgroundModes, filterPresets, fxList, neutralBeauty, neutralColor, neutralFaceFx, type StudioState } from './params'
+import { neutralBeauty, neutralColor, neutralFaceFx, type StudioState } from './params'
+
+import { PHOTO_LOOK_IDS,safePhotoLook } from './photographic-filter-policy'
 
 const unit = z.number().min(-1).max(1)
 const positive = z.number().min(0).max(1)
 
 export const gradeSchema = z.object({
-  presetId: z.enum(filterPresets.map((preset) => preset.id) as [string, ...string[]]),
+  presetId: z.enum(PHOTO_LOOK_IDS),
   intensity: positive,
   color: z.object({
     exposure: unit,
@@ -29,9 +31,9 @@ export const gradeSchema = z.object({
     lipstick: positive,
     blush: positive,
   }),
-  background: z.enum(backgroundModes),
+  background: z.enum(['none','blur']),
   backgroundStrength: positive,
-  fx: z.enum(fxList),
+  fx: z.literal('none'),
   fxAmount: positive,
   summary: z.string().max(140),
 })
@@ -46,16 +48,21 @@ export const gradeRequestSchema = z.object({
 
 export function gradeToState(grade: Grade): StudioState {
   return {
-    presetId: grade.presetId,
+    presetId: safePhotoLook(grade.presetId),
     intensity: grade.intensity,
     color: { ...neutralColor, ...grade.color },
-    beauty: { ...neutralBeauty, ...grade.beauty },
+    beauty: {
+      ...neutralBeauty,
+      smooth: Math.min(.25,grade.beauty.smooth),
+      lipstick: Math.min(.2,grade.beauty.lipstick),
+      blush: Math.min(.2,grade.beauty.blush),
+    },
     face: { ...neutralFaceFx },
     effects: {
-      background: grade.backgroundStrength > 0 ? grade.background : 'none',
+      background: grade.backgroundStrength > 0 && grade.background==='blur' ? 'blur' : 'none',
       backgroundBlur: grade.backgroundStrength,
-      fx: grade.fx,
-      fxAmount: grade.fx === 'none' ? 0.6 : grade.fxAmount,
+      fx: 'none',
+      fxAmount: 0,
     },
   }
 }

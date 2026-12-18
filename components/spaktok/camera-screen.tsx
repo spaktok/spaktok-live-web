@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, Download, Radio, RefreshCw, Send, SlidersHorizontal, Timer, X, Zap, Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createStudioState,faceFxCatalog,type FaceFxId,type FaceFxParams } from '@/lib/filter-engine/params'
-import {safeInitialCameraFaceFx,isPublicPhotographicFaceFx} from '@/lib/filter-engine/photographic-filter-policy'
+import {safeInitialCameraFaceFx,isPublicPhotographicFaceFx,safePhotoLook} from '@/lib/filter-engine/photographic-filter-policy'
 import {shouldRunExtraLiveMesh} from '@/lib/filter-engine/reality-live-performance'
 import {NEUTRAL_LIVE_SCULPT,type LiveSculptControls} from '@/lib/filter-engine/reality-live-sculpt-warp'
 import {
@@ -94,11 +94,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
      if(cancelled||faceRestoreCancelled.current)return
      setLocalPhotoFaceFile(file)
      setSavedFaceId(data.latest.id)
-     setPhotoImportHint('✓ استعدنا مرجع GLB الخاص من R2، والتشكيل يعمل على صورتك الحية.')
-     setStudio(prev=>initialMode!=='live'&&prev.face.id==='none'?{
-      ...prev,face:{...prev.face,id:'face-morph',strength:.65},
-     }:prev)
-     if(initialMode!=='live')setShowFaceTray(false)
+     setPhotoImportHint('استعدنا مرجع GLB الخاص. اختر النحت لتطبيقه.')
     }catch{/* No session, network failure or empty drafts: keep local picker. */}
    }
    void restore()
@@ -654,7 +650,10 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
             >
               <SlidersHorizontal className="h-5 w-5" />
             </button>
-            <button type="button" onPointerDown={()=>camera.setCompare(true)}
+            <button type="button" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);camera.setCompare(true)}}
+              onLostPointerCapture={()=>camera.setCompare(false)} onBlur={()=>camera.setCompare(false)}
+              onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();camera.setCompare(true)}}}
+              onKeyUp={e=>{if(e.key===' '||e.key==='Enter')camera.setCompare(false)}}
               onPointerUp={()=>camera.setCompare(false)} onPointerCancel={()=>camera.setCompare(false)}
               onPointerLeave={()=>camera.setCompare(false)} aria-label="اضغط باستمرار لمقارنة قبل وبعد"
               className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur active:bg-[#587ae9]">
@@ -686,7 +685,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
             onImportFirstGpu={activateFirstGpu} onFetchFirstGpu={fetchFirstGpu}
             crownV2Ready={Boolean(crownV2File)} crownV2Busy={crownV2Busy}
             crownV2Message={crownV2Message} crownV2Preset={crownV2Preset}
-            photoPresetId={studio.presetId} onPhotoPresetChange={id=>setStudio(prev=>({...prev,presetId:id,intensity:1}))}
+            photoPresetId={studio.presetId} onPhotoPresetChange={id=>setStudio(prev=>({...prev,presetId:safePhotoLook(id),intensity:1}))}
             onCrownV2PresetChange={setCrownV2Preset} onFetchCrownV2={fetchCrownV2}
             onImportCrownV2={activateCrownV2}/>}
         {mode==='live'&&privatePreview&&initialFaceFxId===CROWN_V2_FILTER_ID&&!crownV2File&&

@@ -35,14 +35,15 @@ export function DiscoverScreen({onUserClick,onVideoClick,onShopClick,onNotificat
 
   useEffect(()=>{
     const controller=new AbortController()
+    setIsLoading(true);setError(false)
     const timer=window.setTimeout(async()=>{
-      setIsLoading(true);setError(false)
       try{
         const response=await fetch('/api/native/discover?q='+encodeURIComponent(search.trim()),{
           cache:'no-store',signal:controller.signal,
         })
         if(!response.ok)throw new Error('discovery_unavailable')
         const data=await response.json() as SearchResponse
+        if(!Array.isArray(data.creators)||!Array.isArray(data.videos))throw Error('invalid_discovery')
         if(!controller.signal.aborted){
           setCreators(data.creators);setVideos(data.videos)
           if(!search.trim())setTrending(data.trending??[])
