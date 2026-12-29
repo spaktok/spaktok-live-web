@@ -33,6 +33,8 @@ jobs:
           bun-version: 1.3.14
       - name: Install locked dependencies with pnpm (avoid broken Bun lock)
         run: npm exec --yes --package=pnpm@10.18.3 -- pnpm install --frozen-lockfile
+      - name: Type-check (tsc --noEmit)
+        run: bun run typecheck
       - name: Confirm Cloudflare-only runtime dependency policy
         run: bun run test:cloudflare-only
       - name: Run full web, API and Studio unit test suite

@@ -26,15 +26,17 @@ describe('Spaktok Word - creator-calibrated facial morph generator',()=>{
   const {geometry,diagnostics}=buildCalibratedWordFaceRig(face)
   expect(geometry).not.toBe(face)
   expect(geometry.morphTargetsRelative).toBe(true)
-  expect(geometry.morphAttributes.position).toHaveLength(7)
-  expect(geometry.morphAttributes.position.map(x=>x.name)).toEqual([...WORD_RIG_CHANNELS])
-  expect(geometry.morphAttributes.position.every(x=>x.count===original.length/3))
+  const positions=geometry.morphAttributes.position
+  if(!positions)throw Error('word_rig_morph_position_missing')
+  expect(positions).toHaveLength(7)
+  expect(positions.map(x=>x.name)).toEqual([...WORD_RIG_CHANNELS])
+  expect(positions.every(x=>x.count===original.length/3))
    .toBe(true)
   expect(Array.from(face.getAttribute('position').array)).toEqual(Array.from(original))
   for(const channel of WORD_RIG_CHANNELS){
    expect(diagnostics.activeVertices[channel]).toBeGreaterThan(0)
   }
-  const jaw=geometry.morphAttributes.position[0].array
+  const jaw=positions[0].array
   expect(Array.from(jaw).some(x=>Math.abs(Number(x))>1e-6)).toBe(true)
   geometry.dispose();face.dispose()
  })
@@ -43,6 +45,7 @@ describe('Spaktok Word - creator-calibrated facial morph generator',()=>{
   const {geometry,diagnostics}=buildCalibratedWordFaceRig(
    face,DEFAULT_WORD_RIG_CALIBRATION,'expressive')
   const channels=geometry.morphAttributes.position
+  if(!channels)throw Error('word_rig_morph_position_missing')
   expect(channels).toHaveLength(21)
   expect(channels.map(x=>x.name)).toEqual([...WORD_RIG_EXPRESSIVE_CHANNELS])
   expect(diagnostics.channels).toEqual([...WORD_RIG_EXPRESSIVE_CHANNELS])

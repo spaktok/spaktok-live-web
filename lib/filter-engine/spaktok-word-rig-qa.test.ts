@@ -28,7 +28,9 @@ describe('Spaktok Word face rig on real Three.js vertex geometry',()=>{
   const {geometry,diagnostics}=buildCalibratedWordFaceRig(original)
   expect(geometry).not.toBe(original)
   expect(geometry.morphTargetsRelative).toBe(true)
-  expect(geometry.morphAttributes.position.map(x=>x.name)).toEqual(WORD_RIG_CHANNELS)
+  const morphPositions=geometry.morphAttributes.position
+  if(!morphPositions)throw Error('word_rig_morph_position_missing')
+  expect(morphPositions.map(x=>x.name)).toEqual(WORD_RIG_CHANNELS)
   expect(original.morphAttributes.position).toBeUndefined()
   expect(original.getAttribute('position').getY(120)).toEqual(before)
   expect(diagnostics.activeVertices.jawOpen).toBeGreaterThan(12)

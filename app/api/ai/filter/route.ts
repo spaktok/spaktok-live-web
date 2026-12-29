@@ -1,12 +1,25 @@
 import { generateText, Output } from 'ai'
+import { NextRequest, NextResponse } from 'next/server'
 import { PHOTOGRAPHIC_CAMERA_LOOKS as filterPresets } from '@/lib/filter-engine/photographic-filter-policy'
 import { gradeRequestSchema, gradeSchema } from '@/lib/filter-engine/ai-grade'
+import { getNativeUser, rateLimit } from '@/lib/native/auth'
 
 export const maxDuration = 30
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
 const presetGuide = filterPresets.map((preset) => `${preset.id} (${preset.category})`).join(', ')
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  // This route calls a paid vision model per request. It must never be an
+  // open proxy: same-origin browser callers only, authenticated session,
+  // and a per-user daily budget (same guard pattern as the other APIs).
+  if (request.headers.get('origin') !== request.nextUrl.origin)
+    return NextResponse.json({ error: 'invalid_origin' }, { status: 403 })
+  const user = await getNativeUser()
+  if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  if (!await rateLimit('ai-filter:' + user.id, 30))
+    return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
   const parsed = gradeRequestSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return Response.json({ error: 'invalid-request' }, { status: 400 })
   const { image, prompt, locale } = parsed.data
