@@ -460,11 +460,11 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
         {!captured&&!camera.recording&&mode!=='live'&&
           <div className="absolute inset-x-0 top-[max(5.5rem,env(safe-area-inset-top))] z-20 flex flex-col items-center gap-1 px-3" dir="rtl">
             <a href="/live-studio-preview"
-              className="rounded-full border border-amber-300/60 bg-black/85 px-4 py-2 text-[11px] font-semibold text-amber-100 shadow-lg backdrop-blur-md">
+              className="spak-pressable shadow-depth-raised rounded-full border border-amber-300/60 bg-black/85 px-4 py-2 text-[11px] font-semibold text-amber-100 backdrop-blur-md">
               👑 تاج V2 الأصلي — معاينة المالك فقط
             </a>
             <button type="button"
-              className="rounded-full border border-cyan-300/45 bg-[#0d1935]/85 px-4 py-2 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md"
+              className="spak-pressable shadow-depth-raised rounded-full border border-cyan-300/45 bg-[#0d1935]/85 px-4 py-2 text-[11px] font-semibold text-white backdrop-blur-md"
               aria-label="اختر ملف GLB من ملفات هاتفك لتجربة فلتر الوجه"
               onClick={()=>{
                 setPhotoImportHint('يمكنك اختيار ملف GLB من هاتفك، وسيُحفظ في R2 الخاص بحسابك إن كنت مسجل الدخول. إذا لم يظهر الملف افتح Chrome.')
@@ -606,7 +606,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
                     aria-label="تفاصيل أداء المعاينة">
                     <bdi>{camera.previewHealth.fps} FPS</bdi> · الأداء
                   </summary>
-                  <div className="absolute left-1/2 mt-2 w-[min(16rem,75vw)] -translate-x-1/2 space-y-1.5 rounded-2xl border border-white/15 bg-black/90 p-3 text-right tabular-nums shadow-xl">
+                  <div className="spak-depth-floating absolute left-1/2 mt-2 w-[min(16rem,75vw)] -translate-x-1/2 space-y-1.5 rounded-depth-md p-3 text-right tabular-nums">
                     <p className="font-bold">آخر {camera.previewHealth.frames} إطاراً جديداً</p>
                     <p>زمن 95٪ من الفواصل ≤ {camera.previewHealth.p95Ms} مللي ثانية</p>
                     <p>فجوات 100 مللي ثانية فأكثر: {camera.previewHealth.longGaps}</p>
@@ -630,14 +630,14 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
 
           <div className="flex flex-col gap-3">
             {camera.hasMultipleCameras && (
-              <button onClick={camera.flip} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur" aria-label={s('flip')}>
+              <button onClick={camera.flip} className="spak-pressable shadow-depth-raised flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur" aria-label={s('flip')}>
                 <RefreshCw className="h-5 w-5" />
               </button>
             )}
             {camera.torchSupported && (
               <button
                 onClick={() => camera.setTorch(!camera.torchOn)}
-                className={cn('flex h-10 w-10 items-center justify-center rounded-full backdrop-blur', camera.torchOn ? 'bg-white text-black' : 'bg-black/40 text-white')}
+                className={cn('spak-pressable flex h-10 w-10 items-center justify-center rounded-full backdrop-blur', camera.torchOn ? 'bg-white text-black shadow-depth-raised' : 'bg-black/40 text-white shadow-depth-raised')}
                 aria-label={s('flash')}
                 aria-pressed={camera.torchOn}
               >
@@ -647,7 +647,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
             {!isLive && mode !== 'live' && (
               <button
                 onClick={() => setTimerSeconds((value) => (value === 0 ? 3 : value === 3 ? 10 : 0))}
-                className={cn('relative flex h-10 w-10 items-center justify-center rounded-full backdrop-blur', timerSeconds ? 'bg-white text-black' : 'bg-black/40 text-white')}
+                className={cn('spak-pressable relative flex h-10 w-10 items-center justify-center rounded-full backdrop-blur', timerSeconds ? 'bg-white text-black shadow-depth-raised' : 'bg-black/40 text-white shadow-depth-raised')}
                 aria-label={`${s('timer')} ${timerSeconds || ''}`}
               >
                 <Timer className="h-5 w-5" />
@@ -656,7 +656,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
             )}
             <button
               onClick={() => {setShowPanel(value=>!value);setShowFaceTray(false)}}
-              className={cn('flex h-10 w-10 items-center justify-center rounded-full backdrop-blur', showPanel ? 'bg-white text-black' : 'bg-black/40 text-white')}
+              className={cn('spak-pressable flex h-10 w-10 items-center justify-center rounded-full backdrop-blur', showPanel ? 'bg-white text-black shadow-depth-raised' : 'bg-black/40 text-white shadow-depth-raised')}
               aria-label="إعدادات الاستوديو المتقدمة"
               aria-pressed={showPanel}
             >
@@ -668,7 +668,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
               onKeyUp={e=>{if(e.key===' '||e.key==='Enter')camera.setCompare(false)}}
               onPointerUp={()=>camera.setCompare(false)} onPointerCancel={()=>camera.setCompare(false)}
               onPointerLeave={()=>camera.setCompare(false)} aria-label="اضغط باستمرار لمقارنة قبل وبعد"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur active:bg-[#587ae9]">
+              className="spak-pressable shadow-depth-raised flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur active:bg-[#587ae9]">
               <Eye className="size-5"/>
             </button>
           </div>
@@ -680,7 +680,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
               <button
                 key={value}
                 onClick={() => camera.setZoom(value)}
-                className={cn('h-9 w-9 rounded-full text-xs font-semibold', camera.zoom === value ? 'bg-white text-black' : 'bg-black/50 text-white')}
+                className={cn('spak-pressable h-9 w-9 rounded-full text-xs font-semibold', camera.zoom === value ? 'bg-white text-black shadow-depth-raised' : 'bg-black/50 text-white shadow-depth-raised')}
               >
                 {value}x
               </button>
@@ -727,7 +727,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
         <div className="absolute inset-x-0 bottom-0 flex flex-col pb-[env(safe-area-inset-bottom)]">
           {isLive ? (
             <div className="flex flex-col gap-3 bg-gradient-to-t from-black/80 to-transparent p-4">
-              <div dir="rtl" className="rounded-2xl border border-cyan-300/20 bg-slate-950/65 px-3 py-2.5 text-white shadow-xl backdrop-blur-md">
+              <div dir="rtl" className="spak-depth-rest rounded-depth-md border border-cyan-300/20 bg-slate-950/65 px-3 py-2.5 text-white backdrop-blur-md">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span role="status" className="flex items-center gap-2 text-xs font-semibold text-cyan-200">
                     <span className={camera.vision==='tracking'?'h-2 w-2 rounded-full bg-emerald-400':'h-2 w-2 rounded-full bg-amber-400'}/>
@@ -870,7 +870,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
                     onChange={(event) => setLiveTitle(event.target.value)}
                     placeholder={s('liveTitle')}
                     maxLength={80}
-                    className="rounded-full bg-white/10 px-4 py-2.5 text-sm text-white outline-none placeholder:text-white/40"
+                    className="spak-depth-inset rounded-depth-md px-4 py-2.5 text-sm text-white outline-none placeholder:text-white/40"
                   />
                   </>
                 )}
@@ -879,7 +879,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
                   <button
                     onClick={handleShutter}
                     disabled={camera.status !== 'ready'}
-                    className="relative flex h-20 w-20 items-center justify-center disabled:opacity-50"
+                    className="spak-pressable relative flex h-20 w-20 items-center justify-center disabled:opacity-50"
                     aria-label={mode === 'live' ? 'بدء المعاينة المحلية' : modeLabel(mode)}
                   >
                     <svg className="absolute inset-0 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
@@ -889,14 +889,14 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
                       )}
                     </svg>
                     {mode === 'live' ? (
-                      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#ff3b30] text-white">
+                      <span className="spak-orb shadow-depth-raised flex h-16 w-16 items-center justify-center rounded-full bg-[#ff3b30] text-white">
                         <Radio className="h-7 w-7" />
                       </span>
                     ) : (
                       <span
                         className={cn(
                           'transition-all',
-                          mode === 'photo' ? 'h-16 w-16 rounded-full bg-white' : camera.recording ? 'h-7 w-7 rounded-md bg-[#ff3b30]' : 'h-16 w-16 rounded-full bg-[#ff3b30]',
+                          mode === 'photo' ? 'spak-orb shadow-depth-raised h-16 w-16 rounded-full bg-white' : camera.recording ? 'h-7 w-7 rounded-md bg-[#ff3b30]' : 'spak-orb shadow-depth-raised h-16 w-16 rounded-full bg-[#ff3b30]',
                         )}
                       />
                     )}
@@ -933,11 +933,11 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
             )}
             {captured.kind==='photo'&&!storyEditing&&
               <button type="button" onClick={()=>setStoryEditing(true)}
-                className="absolute right-4 top-[max(4rem,env(safe-area-inset-top))] z-10 rounded-full border border-[#b7c8ff]/35 bg-[#2d4b9b]/85 px-5 py-2.5 text-sm font-bold text-white backdrop-blur-xl">
+                className="spak-pressable shadow-depth-raised absolute right-4 top-[max(4rem,env(safe-area-inset-top))] z-10 rounded-full border border-[#b7c8ff]/35 bg-[#2d4b9b]/85 px-5 py-2.5 text-sm font-bold text-white backdrop-blur-xl">
                 ✨ تحويل إلى قصة
               </button>}
             <div className="absolute inset-x-0 top-0 p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-              <button onClick={() => { if (uploading) uploadAbortRef.current?.abort(); setCaptured(null) }} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white" aria-label={s('retake')}>
+              <button onClick={() => { if (uploading) uploadAbortRef.current?.abort(); setCaptured(null) }} className="spak-pressable shadow-depth-raised flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white" aria-label={s('retake')}>
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -955,7 +955,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
               <a
                 href={captured.url}
                 download={`spaktok-${Date.now()}.${captured.kind === 'photo' ? 'jpg' : captured.blob.type.includes('mp4') ? 'mp4' : 'webm'}`}
-                className="flex items-center gap-2 rounded-full bg-white/15 px-5 py-3 text-sm font-semibold text-white backdrop-blur"
+                className="spak-pressable shadow-depth-raised flex items-center gap-2 rounded-full bg-white/15 px-5 py-3 text-sm font-semibold text-white backdrop-blur"
               >
                 <Download className="h-5 w-5" />
                 {s('save')}
@@ -968,7 +968,7 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
                   else setUploadMessage('نشر الصور غير متاح حاليًا. يمكنك حفظ الصورة.')
                 }}
                 disabled={uploadChecking || uploading}
-                className="flex items-center gap-2 rounded-full bg-[#3155ff] px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
+                className="spak-pressable shadow-depth-raised flex items-center gap-2 rounded-full bg-[#3155ff] px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
               >
                 <Send className="h-5 w-5" />
                 {uploadCompleted ? 'إغلاق' : uploading ? `${uploadProgress}%` : uploadChecking ? 'تحقق...' : captured.kind === 'photo' ? 'نشر الصورة' : uploadEnabled ? 'رفع للمراجعة' : 'النشر قيد الإعداد'}

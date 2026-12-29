@@ -598,7 +598,7 @@ function ChatConversation({ conversationId, other, currentUserId, onBack, onUser
                 <Smile className="w-5 h-5 text-white/50" />
               </button>
               {showEmojiPicker && (
-                <div className="absolute bottom-16 right-4 z-10 flex gap-2 rounded-2xl border border-white/10 bg-[#111827] p-3 shadow-xl" role="dialog" aria-label="ا��تيار رمز تعبيري">
+                <div className="spak-depth-floating absolute bottom-16 right-4 z-10 flex gap-2 rounded-depth-md p-3" role="dialog" aria-label="ا��تيار رمز تعبيري">
                   {['إعجاب', 'ضحك', 'ممتاز', 'موافقة', 'رائع'].map((emoji) => (
                     <button key={emoji} onClick={() => { setInput((value) => `${value}${emoji}`); setShowEmojiPicker(false) }} className="text-xl press-effect" aria-label={`إضافة ${emoji}`}>{emoji}</button>
                   ))}

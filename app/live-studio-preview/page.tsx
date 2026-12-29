@@ -12,7 +12,7 @@ export default function LiveStudioPreviewPage(){
  const [open,setOpen]=useState(false)
  if(open)return <SafeLiveCamera privatePreview initialMode="live" initialFaceFxId="3d-royal-crown-v2" onClose={()=>setOpen(false)}/>
  return <main dir="rtl" className="min-h-dvh bg-[#070a12] px-5 py-14 text-white">
-  <section className="mx-auto max-w-xl space-y-6 rounded-3xl border border-cyan-500/25 bg-[#111a2b] p-6 shadow-2xl sm:p-9">
+  <section className="spak-depth-modal mx-auto max-w-xl space-y-6 rounded-depth-xl p-6 sm:p-9">
    <p className="text-sm font-semibold tracking-wider text-cyan-300">SpakTok Reality • Local Live QA</p>
    <h1 className="text-3xl font-bold leading-snug">تجربة تاج V2 الأصلي فقط — دون بديل هندسي</h1>
    <p className="text-sm leading-7 text-slate-300">
@@ -27,14 +27,14 @@ export default function LiveStudioPreviewPage(){
     <a href="https://v0-spaktok-elite-app.vercel.app/" className="mt-2 block font-bold text-cyan-200 underline">فتح تطبيق Spaktok الرئيسي لتسجيل الدخول</a>
    </div>
    <button type="button" onClick={()=>setOpen(true)}
-    className="w-full rounded-2xl bg-gradient-to-l from-amber-600 to-yellow-400 px-6 py-4 text-center text-base font-bold text-slate-950">
+    className="spak-pressable shadow-depth-raised w-full rounded-depth-md bg-gradient-to-l from-amber-600 to-yellow-400 px-6 py-4 text-center text-base font-bold text-slate-950">
     👑 جرّب تاجك الأصلي V2 على الوجه — نسخة التطوير الخاصة
    </button>
    <p className="text-xs leading-6 text-slate-400">
     إذا لم يظهر طلب السماح بالكاميرا داخل متصفح التطبيق، افتح هذا الرابط في Chrome،
     ثم اسمح باستخدام الكاميرا من إعدادات الموقع. تحتاج الكاميرا إلى HTTPS.
    </p>
-   <Link href="/avatar-studio" className="block rounded-xl border border-violet-400/40 bg-violet-700/20 px-4 py-3 text-center text-sm font-semibold text-violet-100">
+   <Link href="/avatar-studio" className="spak-pressable shadow-depth-rest block rounded-depth-md border border-violet-400/40 bg-violet-700/20 px-4 py-3 text-center text-sm font-semibold text-violet-100">
     Avatar Studio — استيراد شخصية 3D وتحريكها بتعابير الوجه
    </Link>
    <Link href="/reality-studio" className="block text-center text-sm font-semibold text-cyan-300 underline">

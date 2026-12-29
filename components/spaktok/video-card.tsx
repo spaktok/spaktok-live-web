@@ -358,7 +358,7 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
           type="button"
           onClick={() => setIsMuted((muted) => !muted)}
           aria-label={isMuted ? 'تشغيل صوت الفيديو' : 'كتم صوت الفيديو'}
-          className="flex h-12 w-12 items-center justify-center rounded-full glass press-effect"
+          className="spak-pressable flex h-12 w-12 items-center justify-center rounded-full glass"
         >
           {isMuted ? <VolumeX className="h-5 w-5 text-white" /> : <Volume2 className="h-5 w-5 text-white" />}
         </button>
@@ -376,7 +376,7 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
         {/* Like */}
         <button onClick={handleLike} className="flex flex-col items-center gap-1 press-effect">
           <div className={cn(
-            "w-12 h-12 rounded-full flex items-center justify-center transition-all",
+            "spak-pressable w-12 h-12 rounded-full flex items-center justify-center transition-all",
             isLiked ? "neon-pink" : "glass"
           )}>
             <Heart 
@@ -394,7 +394,7 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
 
         {/* Comment */}
         <button onClick={() => { onComment(video.id); setShowComments(true) }} className="flex flex-col items-center gap-1 press-effect">
-          <div className="w-12 h-12 rounded-full glass flex items-center justify-center">
+          <div className="spak-pressable w-12 h-12 rounded-full glass flex items-center justify-center">
             <MessageCircle className="w-7 h-7 text-white" />
           </div>
           <span className="text-xs text-white font-medium">{formatNumber(video.comments)}</span>
@@ -415,7 +415,7 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
           className="flex flex-col items-center gap-1 press-effect"
           aria-label="مشاركة الفيديو"
         >
-          <div className="w-12 h-12 rounded-full glass flex items-center justify-center">
+          <div className="spak-pressable w-12 h-12 rounded-full glass flex items-center justify-center">
             <Share2 className="w-7 h-7 text-white" />
           </div>
           <span className="text-xs text-white font-medium">{formatNumber(video.shares)}</span>
@@ -430,7 +430,7 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
           className="flex flex-col items-center gap-1 press-effect"
         >
           <div className={cn(
-            "w-12 h-12 rounded-full flex items-center justify-center transition-all",
+            "spak-pressable w-12 h-12 rounded-full flex items-center justify-center transition-all",
             isBookmarked ? "neon-cyan" : "glass"
           )}>
             <Bookmark 
@@ -461,11 +461,11 @@ export function VideoCard({ video, isActive, shouldPrecache = false, saveData = 
           className="flex flex-col items-center gap-1 press-effect disabled:opacity-50"
           aria-label="تنزيل الفيديو"
         >
-          <div className="w-12 h-12 rounded-full glass flex items-center justify-center"><Download className="w-6 h-6 text-white" /></div>
+          <div className="spak-pressable w-12 h-12 rounded-full glass flex items-center justify-center"><Download className="w-6 h-6 text-white" /></div>
         </button>
 
         <button type="button" onClick={() => setShowReport(true)} className="flex flex-col items-center gap-1 press-effect" aria-label="الإبلاغ عن الفيديو">
-          <div className="w-12 h-12 rounded-full glass flex items-center justify-center"><Flag className="w-6 h-6 text-white" /></div>
+          <div className="spak-pressable w-12 h-12 rounded-full glass flex items-center justify-center"><Flag className="w-6 h-6 text-white" /></div>
         </button>
         {showReport && <SpaktokReportSheet targetType="video" targetId={video.id} onClose={() => setShowReport(false)} />}
 

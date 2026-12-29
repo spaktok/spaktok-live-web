@@ -16,6 +16,7 @@ import { gradeToState, type Grade } from '@/lib/filter-engine/ai-grade'
 import {PUBLIC_PHOTOGRAPHIC_FACE_FX,PHOTOGRAPHIC_CAMERA_LOOKS as filterPresets,safePhotoLook} from '@/lib/filter-engine/photographic-filter-policy'
 import {DEFAULT_FACE_MORPH,normalizeFaceMorph,FACE_MORPH_FEATURES,type FaceMorphFeature} from '@/lib/filter-engine/reality-face-morph'
 import { useStudioStrings } from '@/lib/filter-engine/strings'
+import { filterOrbBackground, DEPTH_PERSPECTIVE } from '@/lib/design/depth3d'
 
 const backgroundLabel: Record<BackgroundMode, string> = { none: 'bgNone', blur: 'bgBlur', splash: 'bgSplash', studio: 'bgStudio' }
 const photographicBackgrounds:BackgroundMode[]=['none','blur']
@@ -150,7 +151,7 @@ export function StudioPanel({ state, onChange, captureFrame, tabs = ['face', 'fi
     : filterPresets.filter(p=>p.id==='original'||p.category===category)
 
   return (
-    <div className="flex flex-col gap-3 rounded-t-3xl bg-black/75 pb-3 pt-3 backdrop-blur-xl">
+    <div className="spak-depth-floating flex flex-col gap-3 rounded-t-depth-xl pb-3 pt-3 backdrop-blur-xl">
       <div className="min-h-32 px-4">
         {tab === 'face' && (
           <div className="flex flex-col gap-3" dir="rtl">
@@ -234,7 +235,7 @@ export function StudioPanel({ state, onChange, captureFrame, tabs = ['face', 'fi
                 </button>
               ))}
             </div>
-            <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
+            <div className="spak-tilt-group flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
               {visiblePresets.map((preset) => {
                 const active = state.presetId === preset.id
                 return (
@@ -245,10 +246,18 @@ export function StudioPanel({ state, onChange, captureFrame, tabs = ['face', 'fi
                     className="flex flex-col items-center gap-1.5"
                     aria-pressed={active}
                     aria-label={`فلتر ${preset.name}`}
+                    onPointerMove={(event) => {
+                      const tile = event.currentTarget
+                      const rect = tile.getBoundingClientRect()
+                      const px = (event.clientX - rect.left) / rect.width - 0.5
+                      const py = (event.clientY - rect.top) / rect.height - 0.5
+                      tile.style.transform = `rotateY(${(px * DEPTH_PERSPECTIVE.maxTiltDeg).toFixed(2)}deg) rotateX(${(-py * DEPTH_PERSPECTIVE.maxTiltDeg).toFixed(2)}deg) translateZ(6px)`
+                    }}
+                    onPointerLeave={(event) => { event.currentTarget.style.transform = '' }}
                   >
                     <span
-                      className={cn('relative flex h-14 w-14 items-center justify-center rounded-2xl border-2 transition-all', active ? 'border-white' : 'border-transparent')}
-                      style={{ backgroundColor: preset.swatch }}
+                      className={cn('spak-orb spak-tilt relative flex h-14 w-14 items-center justify-center transition-all', active ? 'shadow-depth-raised ring-2 ring-white/80 ring-offset-2 ring-offset-black/60' : 'shadow-depth-rest')}
+                      style={{ background: filterOrbBackground(preset.swatch) }}
                     >
                       {active && <Check className="h-5 w-5 text-white drop-shadow" />}
                     </span>

@@ -109,7 +109,7 @@ export default function RealityProductionDirector({
   }catch(error){setHandoffStatus('تعذّر التسليم المحلي: '+String(error))}
  }
  return <section id="production-director" dir="rtl"
-  className="mx-auto mb-7 max-w-7xl space-y-5 rounded-2xl border border-cyan-400/30 bg-[#101b2d] p-4 text-white shadow-xl sm:p-6">
+  className="spak-depth-floating mx-auto mb-7 max-w-7xl space-y-5 rounded-depth-lg p-4 text-white sm:p-6">
   <div className="flex flex-wrap items-center justify-between gap-3">
    <div>
     <p className="text-xs font-bold text-cyan-200">SpakTok Studio • Production Director V1</p>

@@ -150,7 +150,7 @@ export default function SpakTok() {
     <div className="min-h-dvh bg-background">
       {paymentStatus && (
         <div className={cn(
-          "fixed left-1/2 top-4 z-[100] -translate-x-1/2 rounded-full px-4 py-2 text-sm font-semibold shadow-lg",
+          "shadow-depth-raised fixed left-1/2 top-4 z-[100] -translate-x-1/2 rounded-full px-4 py-2 text-sm font-semibold",
           paymentStatus === 'success' ? "bg-emerald-500 text-white" : "bg-amber-500 text-black",
         )} role="status" aria-live="polite">
           {paymentStatus === 'success' ? t('payment.success') : t('payment.cancelled')}
@@ -163,7 +163,7 @@ export default function SpakTok() {
           <div className="relative h-dvh overflow-hidden bg-black">
             {/* Feed Type Selector */}
             <Link href="/spaktok-studio"
-              className="absolute right-3 top-14 z-30 flex items-center gap-2 rounded-full border border-indigo-300/35 bg-[#171536]/85 px-3 py-2 text-xs font-bold text-white shadow-xl shadow-indigo-900/40 backdrop-blur-xl transition hover:bg-indigo-500/70"
+              className="spak-pressable shadow-depth-raised absolute right-3 top-14 z-30 flex items-center gap-2 rounded-full border border-indigo-300/35 bg-[#171536]/85 px-3 py-2 text-xs font-bold text-white backdrop-blur-xl transition hover:bg-indigo-500/70"
               aria-label={t('feed.openStudio')}>
               <Sparkles size={15} className="text-sky-300"/> AI Studio
             </Link>
