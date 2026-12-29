@@ -1,4 +1,6 @@
-import {describe,it,expect} from 'bun:test'
+// Vitest (not bun:test): CI runs `bun run test` = vitest, which cannot
+// resolve the bun:test builtin and fails these suites at import time.
+import {describe,it,expect} from 'vitest'
 import * as THREE from 'three'
 import {
  ROYAL_CROWN_01_PRESETS,ROYAL_CROWN_01_SLOTS,

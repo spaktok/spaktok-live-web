@@ -92,7 +92,7 @@ describe('Face AR V2 camera-matched photo-PBR',()=>{
   expect(mask.mesh.material.uniforms.uStrength.value).toBe(1)
   mask.dispose();geo.dispose()
  })
- it('renders 12 distinct mobile PBR finishes on one 478-point mesh',()=>{
+ it('renders every original PBR finish distinctly on one 478-point mesh',()=>{
   const {geo,positions,mask}=setup()
   const colors=new Set<string>()
   const originalUv=mask.mesh.geometry.getAttribute('uv')
@@ -110,7 +110,8 @@ describe('Face AR V2 camera-matched photo-PBR',()=>{
    expect(mask.mesh.geometry.getAttribute('normal')).toBe(originalNormal)
    colors.add((u.uBaseColor.value as THREE.Color).getHexString())
   }
-  expect(colors.size).toBe(12)
+  // Tied to the source catalog (grew from 12 to 20 finishes).
+  expect(colors.size).toBe(SPAKTOK_ORIGINAL_FACE_FINISHES.length)
   mask.setFinish('titanium')
   expect(mask.mesh.material.uniforms.uAccentAmount.value).toBe(0)
   mask.dispose();geo.dispose()

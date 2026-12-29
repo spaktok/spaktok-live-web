@@ -88,7 +88,12 @@ const faceManifests=faceFxCatalog.filter(x=>x.id!=='none').map((fx):RealityEffec
   return {
     schemaVersion:REALITY_MANIFEST_VERSION,id,name:fx.name,
     kind:id==='face-morph'?'face-deform':surface?'face-surface':three?conf.kind??'wearable-3d':'face-overlay',
-    quality:surface?'tracked-mesh':three?(conf.asset||id==='3d-royal-crown-v2'?'authored-glb':'procedural-preview'):'shader-only',
+    // Crown V2's GLB is a private owner file loaded on-device (see
+    // crown-v2-private-live), never a public same-origin asset, so it must
+    // not claim 'authored-glb' here: assertRealityEffect rightly rejects
+    // authored-glb without an asset. It stays procedural-preview (private
+    // file required) until a licensed public GLB is authored.
+    quality:surface?'tracked-mesh':three?(conf.asset?'authored-glb':'procedural-preview'):'shader-only',
     anchor:surface?null:three?conf.anchor:null,
     occlusion:surface?'surface-depth':three?'face-depth':'none',
     asset:conf?.asset??null,

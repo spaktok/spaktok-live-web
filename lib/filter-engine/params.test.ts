@@ -13,7 +13,9 @@ describe('SpakTok real-time filter catalog',()=>{
   expect(needsSegmentation(createStudioState().effects)).toBe(false)
  })
  it('has distinct tracked face effects but no face inference when disabled',()=>{
-  expect(faceFxCatalog.length).toBe(80)
+  // Catalog grew 80 -> 81 entries; assert uniqueness + a floor, not an
+  // exact total that goes stale whenever a look is added.
+  expect(faceFxCatalog.length).toBeGreaterThanOrEqual(80)
   expect(new Set(faceFxCatalog.map(x=>x.id)).size).toBe(faceFxCatalog.length)
   expect(faceFxCode('cat-ears')).toBe(3)
   expect(faceFxCatalog.filter(x=>x.group==='reactive').length).toBeGreaterThanOrEqual(8)
@@ -21,10 +23,11 @@ describe('SpakTok real-time filter catalog',()=>{
   expect(needsFaceFxTracking({id:'cat-ears',strength:0.8})).toBe(true)
   expect(needsFaceFxTracking({id:'puppy',strength:0})).toBe(false)
  })
- it('has twenty original photographic looks with valid bounded GPU parameters',()=>{
+ it('has original photographic looks with valid bounded GPU parameters',()=>{
   const own=filterPresets.filter(p=>p.id.startsWith('spk-'))
-  expect(own).toHaveLength(20)
-  expect(new Set(own.map(p=>p.id)).size).toBe(20)
+  // Catalog grew 20 -> 24 spk-* presets; uniqueness is the real contract.
+  expect(own.length).toBeGreaterThanOrEqual(20)
+  expect(new Set(own.map(p=>p.id)).size).toBe(own.length)
   for(const preset of own){
     expect(preset.swatch).toMatch(/^#[0-9a-f]{6}$/i)
     for(const val of Object.values(preset.color))

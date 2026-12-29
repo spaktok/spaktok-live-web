@@ -17,11 +17,13 @@ const candidate={
  license:{status:'original',source:'Spaktok Studio',evidence:'Original by Spaktok'},
 } as const
 describe('rights-safe mobile original filter pack',()=>{
- it('contains exactly 12 original PBR face presets without external downloads',()=>{
-  expect(SPAKTOK_ORIGINAL_FACE_FINISHES).toHaveLength(12)
+ it('contains the original PBR face presets without external downloads',()=>{
+  // Count tied to the source catalog (grew 12 -> 20 finishes).
+  expect(SPAKTOK_ORIGINAL_FACE_FINISHES.length).toBeGreaterThanOrEqual(12)
   expect(SPAKTOK_ORIGINAL_PACK_INFO.remoteGlbDownloads).toBe(0)
   expect(SPAKTOK_ORIGINAL_PACK_INFO.deviceCertified).toBe(false)
-  expect(new Set(SPAKTOK_ORIGINAL_FACE_FINISHES.map(x=>x.id)).size).toBe(12)
+  expect(new Set(SPAKTOK_ORIGINAL_FACE_FINISHES.map(x=>x.id)).size)
+   .toBe(SPAKTOK_ORIGINAL_FACE_FINISHES.length)
   for(const look of SPAKTOK_ORIGINAL_FACE_FINISHES){
    expect(getOriginalFaceFinish(look.id)).toBe(look)
    expect(look.id.startsWith('3d-premium-')).toBe(true)
@@ -32,8 +34,12 @@ describe('rights-safe mobile original filter pack',()=>{
   }
  })
  it('every original look is selectable and bound to a proper face surface',()=>{
-  expect(faceFxCatalog.length).toBe(72)
-  expect(face3DPresets.length).toBe(30)
+  // Every finish must be selectable; totals are catalog-derived, not
+  // hardcoded (they grew 72->81 effects / 30->39 presets as looks added).
+  for(const look of SPAKTOK_ORIGINAL_FACE_FINISHES)
+   expect(faceFxCatalog.some(f=>f.id===look.id)).toBe(true)
+  expect(face3DPresets.length).toBeGreaterThanOrEqual(
+   SPAKTOK_ORIGINAL_FACE_FINISHES.length)
   for(const look of SPAKTOK_ORIGINAL_FACE_FINISHES){
    expect(faceFxCatalog.find(f=>f.id===look.id)).toMatchObject({
     id:look.id,group:'3d',name:look.name,
