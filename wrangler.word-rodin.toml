@@ -12,6 +12,12 @@ enabled = true
 
 [vars]
 WORD_PAID_ENABLED = "false"
+# Fixed approved credits per Rodin job. The Worker requires exactly 0.5
+# before paid jobs can run (paidReady check); any other value keeps them off.
+RODIN_FIXED_JOB_CREDITS = "0.5"
+# Comma-separated allowlist of Rodin download hosts. Empty = no host is
+# allowed, which keeps paid jobs disabled until explicitly configured.
+RODIN_DOWNLOAD_HOSTS = ""
 
 [[d1_databases]]
 binding = "WORD_DB"

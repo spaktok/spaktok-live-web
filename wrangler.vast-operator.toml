@@ -10,6 +10,9 @@ workers_dev = true
 
 [vars]
 VAST_ENROLL_ENABLED = "false"
+# Unix seconds until enrollment auto-closes. "0" keeps enrollment closed
+# even if VAST_ENROLL_ENABLED is temporarily set to "true" during pairing.
+VAST_ENROLL_EXPIRES_AT = "0"
 
 [[d1_databases]]
 binding = "VAST_DB"

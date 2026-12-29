@@ -1,0 +1,20 @@
+# One-time, owner-approved structural audit of Royal Crown 01.
+# Only the exact immutable GLB from the approved TRELLIS.2 job can be exported.
+# Deploy only AFTER applying migrations/native/0005_vast_remote_control.sql
+# and migrations/native/0009_vast_crown_qa_results.sql.
+name = "spaktok-private-crown-qa"
+main = "cloudflare/workers/spaktok-private-crown-qa.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "VAST_DB"
+database_name = "spaktok-primary"
+database_id = "e18619f5-76ec-42e5-b601-3e5f06ae7731"
+
+[[r2_buckets]]
+binding = "VAST_ASSETS"
+bucket_name = "spaktok-private-drafts"
