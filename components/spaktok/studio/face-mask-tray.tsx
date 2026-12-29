@@ -2,7 +2,8 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {ChevronDown,ChevronUp,Heart,Search,ScanFace,X} from 'lucide-react'
 import {type FaceFxParams,type FaceFxId} from '@/lib/filter-engine/params'
-import {PUBLIC_PHOTOGRAPHIC_FACE_FX,PHOTOGRAPHIC_CAMERA_LOOKS} from '@/lib/filter-engine/photographic-filter-policy'
+import {PUBLIC_PHOTOGRAPHIC_FACE_FX,PHOTOGRAPHIC_CAMERA_LOOKS,isPrivatePreviewAuthored3dFaceFx} from '@/lib/filter-engine/photographic-filter-policy'
+import {faceFxCatalog} from '@/lib/filter-engine/params'
 import {cn} from '@/lib/utils'
 import {FIRST_GPU_LIVE_FILTER_ID,normalizeFirstGpuCalibration,DEFAULT_FIRST_GPU_CALIBRATION} from '@/lib/filter-engine/spaktok-first-gpu-live'
 import {CROWN_V2_FILTER_ID,DEFAULT_CROWN_V2_CALIBRATION} from '@/lib/filter-engine/crown-v2-private-live'
@@ -99,14 +100,19 @@ export function FaceMaskTray({
  },[])
  const filtered=useMemo(()=>{
   const q=search.trim().toLocaleLowerCase('ar')
-  return PUBLIC_PHOTOGRAPHIC_FACE_FX.filter(fx=>{
+  // Public catalogue, plus authored GLB wearables only in owner preview.
+  const catalogue=privatePreview&&liveMode
+   ?[...PUBLIC_PHOTOGRAPHIC_FACE_FX,
+      ...faceFxCatalog.filter(fx=>isPrivatePreviewAuthored3dFaceFx(fx.id))]
+   :PUBLIC_PHOTOGRAPHIC_FACE_FX
+  return catalogue.filter(fx=>{
     if(fx.id==='3d-photo-face')return false // rejected legacy photo overlay
    if((fx.id===FIRST_GPU_LIVE_FILTER_ID||fx.id===CROWN_V2_FILTER_ID)&&!liveMode)return false
    if(tab==='saved'&&!favorites.includes(fx.id))return false
    if(tab!=='all'&&tab!=='saved'&&fx.group!==tab)return false
    return !q||fx.name.toLocaleLowerCase('ar').includes(q)||fx.id.includes(q)
   })
- },[search,tab,favorites,liveMode])
+ },[search,tab,favorites,liveMode,privatePreview])
  const visibleMasks=filtered.slice(0,renderCount)
  useEffect(()=>{setRenderCount(18);if(listRef.current)listRef.current.scrollLeft=0},[tab,search])
  const toggleFavorite=(id:FaceFxId)=>{

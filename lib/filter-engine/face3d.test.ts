@@ -21,11 +21,11 @@ const frame:Face3DFrame={
 }
 describe('SpakTok tracked 3D lenses',()=>{
  it('binds original 3D effects and the first private GPU preview to the catalog',()=>{
-   // 10 fixed lenses + 1 photo-face + every original finish + every makeup look.
+   // 14 fixed lenses + 1 photo-face + every original finish + every makeup look.
    // Tied to the source catalogs so adding a finish/look cannot silently
    // stale this count again (it was 30, then the catalog grew to 39).
    expect(face3DPresets).toHaveLength(
-    11+SPAKTOK_ORIGINAL_FACE_FINISHES.length+makeupLooks.length)
+    15+SPAKTOK_ORIGINAL_FACE_FINISHES.length+makeupLooks.length)
    for(const fx of face3DPresets){
      expect(isFace3DId(fx.id)).toBe(true)
      expect(faceFxCatalog.some(x=>x.id===fx.id)).toBe(true)
