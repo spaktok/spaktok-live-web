@@ -94,7 +94,7 @@ export default function SpaktokWordConsole({
   }
  }
  return <section id="spaktok-word" dir="rtl"
-  className="space-y-4 rounded-2xl border border-violet-400/35 bg-[#0d1126] p-4 text-white shadow-2xl sm:p-6">
+  className="spak-depth-floating space-y-4 rounded-depth-lg p-4 text-white sm:p-6">
   <header className="flex flex-wrap items-center justify-between gap-4">
    <div className="space-y-1">
     <p className="text-xs font-bold uppercase tracking-widest text-violet-300">Spaktok Word • Production Control Plane V1</p>

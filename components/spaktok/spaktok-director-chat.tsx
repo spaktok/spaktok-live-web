@@ -338,7 +338,7 @@ export default function SpaktokDirectorChat({sourceFile=null,onGeneratedGlb}:Rea
   <div className="pointer-events-none absolute -bottom-40 left-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-[100px]"/>
   <header className="relative flex flex-wrap items-center justify-between gap-4 border-b border-white/10 bg-white/[.025] px-5 py-5 sm:px-8">
    <div className="flex items-center gap-3">
-    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-600 to-sky-500 shadow-lg shadow-indigo-600/20">
+    <div className="shadow-depth-raised flex h-12 w-12 items-center justify-center rounded-depth-md bg-gradient-to-br from-indigo-500 via-violet-600 to-sky-500">
      <Sparkles size={24}/>
     </div>
     <div>
@@ -446,7 +446,7 @@ export default function SpaktokDirectorChat({sourceFile=null,onGeneratedGlb}:Rea
        className="max-h-36 min-h-11 flex-1 resize-y bg-transparent px-2 py-2 text-sm text-white outline-none placeholder:text-slate-500"/>
       <button type="button" disabled={busy||!text.trim()} onClick={()=>void send()}
        aria-label="إرسال الأمر"
-       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white shadow-lg shadow-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-40">
+       className="spak-pressable shadow-depth-raised flex h-11 w-11 shrink-0 items-center justify-center rounded-depth-md bg-gradient-to-br from-indigo-500 to-sky-500 text-white disabled:cursor-not-allowed disabled:opacity-40">
        {busy?<Loader2 size={20} className="animate-spin"/>:<Send size={20}/>}
       </button>
      </div>

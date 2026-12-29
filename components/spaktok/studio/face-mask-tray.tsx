@@ -10,6 +10,7 @@ import {CROWN_V2_COLOR_PRESETS,type CrownV2ColorPresetId} from '@/lib/filter-eng
 import {SPAKTOK_ORIGINAL_PACK_INFO} from '@/lib/filter-engine/spaktok-original-face-filters'
 import {REALITY_EFFECT_AUDIT,type RealityVisualStage} from '@/lib/filter-engine/reality-effect-audit'
 import {getMakeupPalette,type MakeupLookId} from '@/lib/filter-engine/makeup3d'
+import {filterOrbBackground} from '@/lib/design/depth3d'
 
 type Category='beauty'|'makeup'|'3d'|'all'|'fashion'|'animal'|'fantasy'|'fun'|'reactive'|'saved'
 const tabs:{id:Category;label:string}[]=[
@@ -125,13 +126,13 @@ export function FaceMaskTray({
    style={{bottom:activeLive?'clamp(140px,21dvh,260px)':'clamp(186px,23dvh,235px)'}} dir="rtl">
    {!visible?(
     <button type="button" onClick={onToggle}
-      className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#adc4ff]/35 bg-[#0d1837]/85 px-4 py-2.5 text-sm font-bold text-white shadow-xl backdrop-blur-lg">
+      className="spak-pressable shadow-depth-raised pointer-events-auto flex items-center gap-2 rounded-full border border-[#adc4ff]/35 bg-[#0d1837]/85 px-4 py-2.5 text-sm font-bold text-white backdrop-blur-lg">
       <ScanFace className="size-5 text-[#a8c2ff]"/> مؤثرات الوجه
       <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/70">{PUBLIC_PHOTOGRAPHIC_FACE_FX.length-1}</span>
       <ChevronUp className="size-4"/>
     </button>
    ):(
-    <section className="pointer-events-auto w-full max-w-[540px] overflow-hidden rounded-[22px] border border-white/15 bg-[#0a1125]/80 px-2.5 pb-2.5 pt-2 shadow-[0_18px_45px_rgba(0,0,0,.35)] backdrop-blur-xl" aria-label="مكتبة أقنعة الوجه">
+    <section className="spak-depth-floating pointer-events-auto w-full max-w-[540px] overflow-hidden rounded-depth-lg px-2.5 pb-2.5 pt-2 backdrop-blur-xl" aria-label="مكتبة أقنعة الوجه">
       <div className="flex items-center justify-between gap-2 px-1 pb-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <ScanFace className="size-4 text-[#9bbaff]"/>
@@ -144,7 +145,7 @@ export function FaceMaskTray({
         </div>
       </div>
       {showSearch&&(
-        <label className="mb-2 flex items-center gap-2 rounded-xl border border-white/15 bg-black/30 px-3 py-1.5">
+        <label className="spak-depth-inset mb-2 flex items-center gap-2 rounded-depth-md px-3 py-1.5">
           <Search className="size-4 text-[#9bbaff]"/>
           <input autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث عن قناع، نظارات، حيوان..."
             className="w-full min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/40" maxLength={40}/>
@@ -153,7 +154,7 @@ export function FaceMaskTray({
       )}
       <div className="mb-2 flex gap-1.5 overflow-x-auto whitespace-nowrap scrollbar-hide" role="tablist" aria-label="تصنيفات مؤثرات الوجه">
         {tabs.filter(item=>privatePreview||['beauty','makeup','all','saved'].includes(item.id)).map(item=><button key={item.id} type="button" role="tab" aria-selected={tab===item.id} onClick={()=>setTab(item.id)}
-          className={cn('shrink-0 rounded-full border px-3 py-1.5 text-[11px] transition-colors',
+          className={cn('spak-pressable shrink-0 rounded-full border px-3 py-1.5 text-[11px] transition-colors',
             tab===item.id?'border-[#a6bcff]/60 bg-[#8b9fff]/25 font-bold text-white':'border-white/[.07] bg-white/[.04] text-white/65')}>
           {item.label}
         </button>)}
@@ -165,9 +166,9 @@ export function FaceMaskTray({
           {PHOTOGRAPHIC_CAMERA_LOOKS.map(look=><button key={look.id} type="button"
             onClick={()=>onPhotoPresetChange?.(look.id)}
             aria-pressed={photoPresetId===look.id}
-            className={cn('flex min-w-[70px] max-w-[84px] shrink-0 flex-col items-center gap-1 rounded-lg border p-1.5 text-[10px]',
-              photoPresetId===look.id?'border-cyan-200 bg-cyan-300/20 text-white':'border-white/10 text-white/70')}>
-            <span className="size-9 rounded-full border border-white/25" style={{backgroundColor:look.swatch}} aria-hidden="true"/>
+            className={cn('spak-pressable flex min-w-[70px] max-w-[84px] shrink-0 flex-col items-center gap-1 rounded-depth-md border p-1.5 text-[10px]',
+              photoPresetId===look.id?'border-cyan-200 bg-cyan-300/20 text-white shadow-depth-raised':'border-white/10 text-white/70 shadow-depth-rest')}>
+            <span className="spak-orb size-9" style={{background:filterOrbBackground(look.swatch)}} aria-hidden="true"/>
             <span className="text-center leading-3">{look.name}</span>
           </button>)}
         </div>
@@ -220,8 +221,8 @@ export function FaceMaskTray({
           className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 scrollbar-hide"
           role="group" aria-label="اختيار مؤثر يتبع معالم الوجه">
           {visibleMasks.map(mask=>(
-            <div key={mask.id} className={cn('relative flex min-w-[63px] max-w-[70px] shrink-0 snap-start flex-col items-center rounded-[14px] border px-1 pb-1 pt-1',
-              value.id===mask.id?'border-[#abc3ff] bg-[#425cae]/55':'border-white/10 bg-white/[.05]')}>
+            <div key={mask.id} className={cn('relative flex min-w-[63px] max-w-[70px] shrink-0 snap-start flex-col items-center rounded-depth-sm border px-1 pb-1 pt-1',
+              value.id===mask.id?'border-[#abc3ff] bg-[#425cae]/55 shadow-depth-raised':'border-white/10 bg-white/[.05] shadow-depth-rest')}>
               <button type="button" className="flex w-full flex-col items-center gap-1"
                 title={auditById.get(mask.id)?.photographicUpgrade}
                 onClick={()=>{
@@ -236,7 +237,7 @@ export function FaceMaskTray({
                 onChange({...value,id:mask.id,strength:Math.max(.85,value.strength)})
               }}
                 aria-label={'تفعيل '+mask.name} aria-pressed={value.id===mask.id}>
-                <span className="flex size-10 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#34456f]/50 to-[#101626]/40 text-[26px]" aria-hidden="true">
+                <span className="shadow-depth-rest flex size-10 items-center justify-center overflow-hidden rounded-depth-sm bg-gradient-to-br from-[#34456f]/50 to-[#101626]/40 text-[26px]" aria-hidden="true">
                    {mask.group==='makeup'?<MakeupPreview id={mask.id as MakeupLookId}/>:mask.icon}
                  </span>
                 <span className="h-7 w-full overflow-hidden text-center text-[9px] leading-[14px] text-white/85">
@@ -294,10 +295,10 @@ export function FaceMaskTray({
           const preset=CROWN_V2_COLOR_PRESETS[id]
           return <button type="button" key={id} aria-pressed={id===crownV2Preset}
            onClick={()=>onCrownV2PresetChange?.(id)}
-           className={cn('shrink-0 rounded-xl border px-2 py-1.5 text-[10px] text-white',
-            id===crownV2Preset?'border-amber-300 bg-amber-600/50':'border-white/15 bg-white/5')}>
-           <span className="mb-1 block size-6 rounded-full border border-white/30"
-            style={{background: `linear-gradient(135deg, ${preset.metal}, ${preset.main})`}}/>
+           className={cn('spak-pressable shrink-0 rounded-depth-md border px-2 py-1.5 text-[10px] text-white',
+            id===crownV2Preset?'border-amber-300 bg-amber-600/50 shadow-depth-raised':'border-white/15 bg-white/5 shadow-depth-rest')}>
+           <span className="spak-orb mb-1 block size-6"
+            style={{background:filterOrbBackground(preset.main)}}/>
            {preset.title}
           </button>
          })}
@@ -317,7 +318,7 @@ export function FaceMaskTray({
       {value.id.startsWith('3d-makeup-')&&
         <div className="mt-1">
           <button type="button" onClick={()=>setShowCustomMakeup(v=>!v)}
-            className="w-full rounded-xl border border-[#b6c8ff]/15 bg-[#405897]/20 px-3 py-2 text-center text-[11px] font-semibold text-[#d5e0ff]"
+            className="spak-pressable shadow-depth-rest w-full rounded-depth-md border border-[#b6c8ff]/15 bg-[#405897]/20 px-3 py-2 text-center text-[11px] font-semibold text-[#d5e0ff]"
             aria-expanded={showCustomMakeup}>
             {showCustomMakeup?'إخفاء تخصيص المكياج ↑':'تخصيص الشفاه والعينين والبلاشر ↓'}
           </button>

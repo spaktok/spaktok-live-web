@@ -38,6 +38,26 @@
   --spak-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   --spak-button-shadow: 0 7px 18px rgba(255, 255, 255, 0.08);
 
+  /* Spaktok 3D depth system (lib/design/depth3d.ts is the TS mirror).
+     Flat geometric chrome is retired: every surface sits at a named
+     elevation with a highlight bevel, contact shadow and ambient
+     occlusion stacked together. */
+  --depth-radius-sm: 14px;
+  --depth-radius-md: 20px;
+  --depth-radius-lg: 26px;
+  --depth-radius-xl: 32px;
+  --depth-inset: inset 0 2px 6px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(0,0,0,.35);
+  --depth-rest: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.35);
+  --depth-raised: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 4px rgba(0,0,0,.28), 0 2px 4px rgba(0,0,0,.5), 0 14px 32px rgba(0,0,0,.45);
+  --depth-floating: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 8px rgba(0,0,0,.5), 0 24px 56px rgba(0,0,0,.55);
+  --depth-modal: inset 0 1px 0 rgba(255,255,255,.16), 0 8px 16px rgba(0,0,0,.55), 0 40px 90px rgba(0,0,0,.65);
+  --depth-pressed: inset 0 2px 8px rgba(0,0,0,.6), inset 0 -1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.4);
+  --depth-surface-card: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03) 38%, rgba(0,0,0,.18) 100%);
+  --depth-surface-well: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.22) 55%, rgba(255,255,255,.05));
+  --depth-surface-raised: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 45%, rgba(0,0,0,.16));
+  --depth-surface-sheet: linear-gradient(165deg, rgba(30,38,62,.92), rgba(10,14,28,.94) 60%, rgba(5,7,14,.96));
+  --depth-perspective: 900px;
+
   /* Shadcn/ui Chart Colors (Added) */
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -119,6 +139,17 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* 3D depth scale (utilities: rounded-depth-*, shadow-depth-*) */
+  --radius-depth-sm: var(--depth-radius-sm);
+  --radius-depth-md: var(--depth-radius-md);
+  --radius-depth-lg: var(--depth-radius-lg);
+  --radius-depth-xl: var(--depth-radius-xl);
+  --shadow-depth-inset: var(--depth-inset);
+  --shadow-depth-rest: var(--depth-rest);
+  --shadow-depth-raised: var(--depth-raised);
+  --shadow-depth-floating: var(--depth-floating);
+  --shadow-depth-modal: var(--depth-modal);
+  --shadow-depth-pressed: var(--depth-pressed);
   /* Shadcn/ui chart colors (added) */
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -154,13 +185,68 @@
   }
 }
 
-/* Glassmorphism */
+/* --- Spaktok 3D depth surfaces -------------------------------------------
+   Volumetric replacements for flat geometric chrome. Each level stacks a
+   top highlight bevel, a contact shadow and wide ambient occlusion. */
+.spak-depth-inset {
+  background: var(--depth-surface-well);
+  box-shadow: var(--depth-inset);
+}
+.spak-depth-rest {
+  background: var(--depth-surface-card);
+  box-shadow: var(--depth-rest);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+.spak-depth-raised {
+  background: var(--depth-surface-raised);
+  box-shadow: var(--depth-raised);
+}
+.spak-depth-floating {
+  background: var(--depth-surface-sheet);
+  box-shadow: var(--depth-floating);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.spak-depth-modal {
+  background: var(--depth-surface-sheet);
+  box-shadow: var(--depth-modal);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+/* Pressable depth: sinks into its plane on activation instead of a flat scale. */
+.spak-pressable {
+  transition: transform 180ms cubic-bezier(.22,1,.36,1), box-shadow 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+.spak-pressable:active {
+  transform: translateY(1.5px) scale(.98);
+  box-shadow: var(--depth-pressed);
+}
+/* Volumetric orb: a filter swatch lit as a small 3D sphere.
+   The preset colour comes from --orb inline style or filterOrbBackground(). */
+.spak-orb {
+  border-radius: 999px;
+  box-shadow:
+    inset 0 -6px 12px rgba(0,0,0,.45),
+    inset 0 4px 8px rgba(255,255,255,.35),
+    0 3px 8px rgba(0,0,0,.5),
+    0 10px 22px rgba(0,0,0,.35);
+}
+/* Pointer-tilt rig for filter tiles: parent sets perspective, tile rotates. */
+.spak-tilt-group { perspective: var(--depth-perspective); }
+.spak-tilt {
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.22,1.4,.36,1);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spak-tilt, .spak-pressable { transition: none !important; }
+}
+
+/* Glassmorphism (now depth-layered) */
 .glass {
   background: var(--glass-bg);
   backdrop-filter: blur(22px) saturate(125%);
   -webkit-backdrop-filter: blur(22px) saturate(125%);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--spak-shadow);
+  box-shadow: var(--depth-rest);
 }
 
 .glass-light {
@@ -168,25 +254,26 @@
   backdrop-filter: blur(16px) saturate(120%);
   -webkit-backdrop-filter: blur(16px) saturate(120%);
   border: 1px solid var(--glass-border);
+  box-shadow: var(--depth-rest);
 }
 
 .glass-card {
-  background: linear-gradient(145deg, rgba(28, 28, 28, 0.86), rgba(8, 8, 8, 0.82));
+  background: var(--depth-surface-card), linear-gradient(145deg, rgba(28, 28, 28, 0.86), rgba(8, 8, 8, 0.82));
   backdrop-filter: blur(24px) saturate(125%);
   -webkit-backdrop-filter: blur(24px) saturate(125%);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--spak-shadow);
+  box-shadow: var(--depth-floating);
 }
 
 .spak-control {
   border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), var(--spak-button-shadow);
-  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  background: var(--depth-surface-raised), rgba(255, 255, 255, 0.07);
+  box-shadow: var(--depth-raised);
+  transition: transform 180ms cubic-bezier(.22,1,.36,1), background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .spak-control:hover { background: rgba(61, 91, 116, 0.68); border-color: rgba(255, 255, 255, 0.58); }
-.spak-control:active { transform: scale(0.94); }
+.spak-control:active { transform: translateY(1.5px) scale(0.98); box-shadow: var(--depth-pressed); }
 .spak-control:focus-visible { outline: 2px solid var(--spaktok-cyan); outline-offset: 3px; }
 .spak-safe-bottom { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 .spak-content-width { width: min(100%, 32rem); margin-inline: auto; }
@@ -419,23 +506,25 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 .spak-icon-control {
   display:inline-flex;align-items:center;justify-content:center;
-  width:42px;height:42px;border-radius:15px;
-  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.10);
-  color:rgba(255,255,255,.88);transition:background .18s,transform .18s;
+  width:42px;height:42px;border-radius:var(--depth-radius-sm);
+  background:var(--depth-surface-raised),rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:var(--depth-raised);
+  color:rgba(255,255,255,.88);transition:background .18s,transform .18s,box-shadow .18s;
 }
 .spak-icon-control:hover {background:rgba(150,178,255,.14)}
-.spak-icon-control:active {transform:scale(.95)}
+.spak-icon-control:active {transform:translateY(1.5px) scale(.98);box-shadow:var(--depth-pressed)}
 .spak-search-field {
-  background:rgba(150,175,255,.065);
+  background:var(--depth-surface-well),rgba(150,175,255,.065);
   border:1px solid rgba(150,178,255,.18);
-  border-radius:19px;
-  box-shadow:inset 0 1px rgba(255,255,255,.045),0 8px 28px rgba(0,0,0,.15);
+  border-radius:var(--depth-radius-md);
+  box-shadow:var(--depth-inset);
 }
-.spak-search-field:focus-within {border-color:rgba(166,193,255,.6);box-shadow:0 0 0 3px rgba(128,160,255,.12)}
+.spak-search-field:focus-within {border-color:rgba(166,193,255,.6);box-shadow:var(--depth-inset),0 0 0 3px rgba(128,160,255,.12)}
 .spak-creator-card {
-  background:linear-gradient(125deg,rgba(255,255,255,.065),rgba(255,255,255,.025));
-  border:1px solid rgba(255,255,255,.095);border-radius:21px;
-  box-shadow:0 12px 28px rgba(0,0,0,.12);
+  background:var(--depth-surface-card),linear-gradient(125deg,rgba(255,255,255,.065),rgba(255,255,255,.025));
+  border:1px solid rgba(255,255,255,.095);border-radius:var(--depth-radius-lg);
+  box-shadow:var(--depth-rest);
 }
 .spak-clip-card {border:1px solid rgba(255,255,255,.09);background:#111c33}
 .spak-clip-card:focus-visible,.spak-creator-card button:focus-visible {
@@ -443,23 +532,26 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 .spak-empty-shell {
   padding:52px 25px;text-align:center;
-  border-radius:28px;border:1px dashed rgba(139,170,255,.26);
-  background:radial-gradient(ellipse at top,rgba(83,115,218,.11),transparent 65%),rgba(255,255,255,.018);
+  border-radius:var(--depth-radius-xl);border:1px dashed rgba(139,170,255,.26);
+  background:radial-gradient(ellipse at top,rgba(83,115,218,.11),transparent 65%),var(--depth-surface-well),rgba(255,255,255,.018);
+  box-shadow:var(--depth-inset);
 }
 .spak-primary-button {
   display:inline-flex;align-items:center;justify-content:center;
-  min-height:46px;border:0;border-radius:14px;
+  min-height:46px;border:0;border-radius:var(--depth-radius-sm);
   padding:11px 19px;font-size:14px;font-weight:700;
   color:#07132e;background:linear-gradient(135deg,#b7c9ff,#7596ff);
-  box-shadow:0 9px 24px rgba(77,112,228,.22);
+  box-shadow:var(--depth-raised),0 9px 24px rgba(77,112,228,.22);
+  transition:transform 180ms cubic-bezier(.22,1,.36,1),box-shadow 180ms ease;
 }
+.spak-primary-button:active {transform:translateY(1.5px) scale(.98);box-shadow:var(--depth-pressed)}
 .spak-primary-button:disabled {opacity:.55}
 .spak-profile-hero {background:linear-gradient(180deg,rgba(45,66,145,.2),rgba(8,12,23,0) 80%)}
 .spak-profile-glow {background:radial-gradient(ellipse at 50% 0,rgba(58,94,209,.22),transparent 65%)}
 .spak-bottom-bar {
   background:rgba(10,15,30,.90);
   -webkit-backdrop-filter:blur(25px);backdrop-filter:blur(25px);
-  box-shadow:0 -8px 40px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.05);
+  box-shadow:var(--depth-floating),0 -8px 40px rgba(0,0,0,.4);
 }
 @media (prefers-reduced-motion:reduce){
   .spak-icon-control,.spak-clip-card img,.spak-primary-button {transition:none!important;animation:none!important}

@@ -209,7 +209,7 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
       aria-label="موجز الريلز"
     >
       {showQa && (
-        <div aria-hidden="true" className="pointer-events-none fixed left-3 top-16 z-30 rounded-xl border border-white/15 bg-black/85 px-3 py-2 text-[11px] leading-relaxed text-white shadow-lg">
+        <div aria-hidden="true" className="spak-depth-floating pointer-events-none fixed left-3 top-16 z-30 rounded-depth-md px-3 py-2 text-[11px] leading-relaxed text-white">
           <div className="font-semibold">SpakTok QA · Playback</div>
           <div>بدء التشغيل P75: {qaSummary.startupP75Ms === null ? '—' : `${qaSummary.startupP75Ms} ms`}</div>
           <div>عدد القياسات: {qaSummary.startupCount}</div>

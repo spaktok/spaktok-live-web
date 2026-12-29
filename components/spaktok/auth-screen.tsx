@@ -176,7 +176,7 @@ export function AuthScreen({ onComplete, initialError }: AuthScreenProps) {
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: "spring", duration: 1 }}
-  className="mb-8 h-28 w-28 overflow-hidden rounded-3xl bg-black shadow-2xl shadow-blue-600/30 ring-1 ring-blue-500/30"
+  className="shadow-depth-modal mb-8 h-28 w-28 overflow-hidden rounded-depth-xl bg-black ring-1 ring-blue-500/30"
   >
   <img src={APP_LOGO_URL} alt={`${APP_NAME} logo`} className="h-full w-full object-cover" />
   </motion.div>

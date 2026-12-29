@@ -16,13 +16,13 @@ export function StoryBar({ stories, onStoryClick, onAddStory }: StoryBarProps) {
       {/* Add Story Button */}
       <button
         onClick={onAddStory}
-        className="flex flex-col items-center gap-2 flex-shrink-0 press-effect"
+        className="spak-pressable flex flex-col items-center gap-2 flex-shrink-0"
       >
-        <div className="relative w-[72px] h-[72px] rounded-full bg-white p-[3px] flex items-center justify-center shadow-[0_0_18px_rgba(255,255,255,0.35)]">
+        <div className="shadow-depth-raised relative w-[72px] h-[72px] rounded-full bg-white p-[3px] flex items-center justify-center">
           <div className="w-full h-full rounded-full bg-[#070b18] flex items-center justify-center">
             <Plus className="w-7 h-7 text-[#ffffff]" strokeWidth={2.5} />
           </div>
-          <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-white flex items-center justify-center border-2 border-[#0a0a14]">
+          <div className="shadow-depth-rest absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-white flex items-center justify-center border-2 border-[#0a0a14]">
             <Plus className="w-3 h-3 text-white" strokeWidth={3} />
           </div>
         </div>
@@ -34,14 +34,14 @@ export function StoryBar({ stories, onStoryClick, onAddStory }: StoryBarProps) {
         <button
           key={story.id}
           onClick={() => onStoryClick(story.id)}
-          className="flex flex-col items-center gap-2 flex-shrink-0 press-effect"
+          className="spak-pressable flex flex-col items-center gap-2 flex-shrink-0"
           style={{ animationDelay: `${index * 50}ms` }}
         >
           <div className="relative">
             {/* Gradient Ring */}
             <div 
               className={cn(
-                "absolute inset-0 rounded-full p-[3px]",
+                "shadow-depth-rest absolute inset-0 rounded-full p-[3px]",
                 story.isViewed 
                   ? "bg-[#13245f]/65" 
                   : "bg-gradient-to-tr from-[#0b1f66] via-[#3155ff] to-[#6d8dff]"
