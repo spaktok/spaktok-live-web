@@ -12,6 +12,8 @@ import {photographicStage} from './reality-effect-audit'
 import {
  PUBLIC_PHOTOGRAPHIC_FACE_FX,
  PHOTOGRAPHIC_CAMERA_LOOKS,
+ PRIVATE_PREVIEW_AUTHORed_3D_FACE_FX,
+ isPrivatePreviewAuthored3dFaceFx,
  isPublicPhotographicFaceFx,safeInitialCameraFaceFx,safePhotoLook,
 } from './photographic-filter-policy'
 
@@ -35,6 +37,18 @@ describe('camera photographic filter catalogue',()=>{
   expect(isPublicPhotographicFaceFx('3d-gold-crown')).toBe(false)
   expect(isPublicPhotographicFaceFx('3d-crystal')).toBe(false)
   expect(isPublicPhotographicFaceFx('3d-precision-cyber-mask')).toBe(false)
+ })
+ it('keeps the new authored GLB wearables in private preview only',()=>{
+  expect(PRIVATE_PREVIEW_AUTHORed_3D_FACE_FX).toEqual([
+   '3d-butterfly','3d-heart-gem','3d-star-circlet','3d-visor',
+  ])
+  for(const id of PRIVATE_PREVIEW_AUTHORed_3D_FACE_FX){
+   expect(isPrivatePreviewAuthored3dFaceFx(id)).toBe(true)
+   expect(isPublicPhotographicFaceFx(id)).toBe(false)
+   expect(PUBLIC_PHOTOGRAPHIC_FACE_FX.some(fx=>fx.id===id)).toBe(false)
+   expect(safeInitialCameraFaceFx(id,false)).toBe('none')
+   expect(safeInitialCameraFaceFx(id,true)).toBe(id)
+  }
  })
  it('preserves authentic face tracking, cosmetics and an original no-effect mode',()=>{
   expect(isPublicPhotographicFaceFx('none')).toBe(true)

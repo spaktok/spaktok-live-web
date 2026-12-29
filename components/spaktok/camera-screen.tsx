@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, Download, Radio, RefreshCw, Send, SlidersHorizontal, Timer, X, Zap, Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createStudioState,faceFxCatalog,type FaceFxId,type FaceFxParams } from '@/lib/filter-engine/params'
-import {safeInitialCameraFaceFx,isPublicPhotographicFaceFx,safePhotoLook} from '@/lib/filter-engine/photographic-filter-policy'
+import {safeInitialCameraFaceFx,isPublicPhotographicFaceFx,isPrivatePreviewAuthored3dFaceFx,safePhotoLook} from '@/lib/filter-engine/photographic-filter-policy'
 import {shouldRunExtraLiveMesh} from '@/lib/filter-engine/reality-live-performance'
 import {NEUTRAL_LIVE_SCULPT,type LiveSculptControls} from '@/lib/filter-engine/reality-live-sculpt-warp'
 import {
@@ -136,7 +136,8 @@ export function CameraScreen({ onClose, initialMode = 'photo', initialFaceFxId='
   },[])
   const onFaceChange=(face:FaceFxParams)=>{
    if(!isPublicPhotographicFaceFx(face.id)&&
-      !(privatePreview&&(face.id===CROWN_V2_FILTER_ID||face.id===FIRST_GPU_LIVE_FILTER_ID)))
+      !(privatePreview&&(face.id===CROWN_V2_FILTER_ID||face.id===FIRST_GPU_LIVE_FILTER_ID||
+        isPrivatePreviewAuthored3dFaceFx(face.id))))
      return
    if(face.id!==CROWN_V2_FILTER_ID){
     crownV2OperationRef.current++

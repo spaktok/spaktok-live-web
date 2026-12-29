@@ -71,6 +71,30 @@ const threeConfigs: Readonly<Record<string, ThreeConfig>> = {
       localAnchor:[0,0,0],calibration:'screen-y-down'},
     surfaceBinding:{region:'forehead',targetLandmark:10,normalOffsetPx:9},
   },
+  // Original authored GLBs (scripts/generate-face3d-assets.py), same
+  // fail-closed authored-glb contract as the crystal: head-6dof tracking,
+  // face-depth occlusion, no procedural fallback if the asset is missing.
+  '3d-butterfly': {
+    anchor:'forehead_center',
+    asset:{uri:'/face-assets/spaktok-butterfly.glb',format:'glb',
+      localAnchor:[0,0,0],calibration:'screen-y-down'},
+  },
+  '3d-heart-gem': {
+    anchor:'forehead_center',
+    asset:{uri:'/face-assets/spaktok-heart-gem.glb',format:'glb',
+      localAnchor:[0,0,0],calibration:'screen-y-down'},
+    surfaceBinding:{region:'forehead',targetLandmark:10,normalOffsetPx:9},
+  },
+  '3d-star-circlet': {
+    anchor:'head_top',
+    asset:{uri:'/face-assets/spaktok-star-circlet.glb',format:'glb',
+      localAnchor:[0,0,0],calibration:'screen-y-down'},
+  },
+  '3d-visor': {
+    anchor:'eyes_center',
+    asset:{uri:'/face-assets/spaktok-visor.glb',format:'glb',
+      localAnchor:[0,0,0],calibration:'screen-y-down'},
+  },
   '3d-photo-face':{anchor:'eyes_center'},
   '3d-lux-glasses':{anchor:'eyes_center'},
   '3d-space-visor':{anchor:'eyes_center'},
