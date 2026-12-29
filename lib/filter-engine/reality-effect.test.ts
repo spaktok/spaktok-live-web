@@ -61,27 +61,32 @@ describe('SpakTok universal Reality Effect contract',()=>{
  })
  it('releases a partially loaded GLB if pivot calibration fails',async()=>{
   const dispose=vi.fn()
+  const preview=vi.fn(()=>({id:2}))
   const runtime=new RealityEffectRuntime({
     loadAuthoredGLB:async()=>({id:1}),
     calibrateAuthored:()=>{throw Error('invalid authoring scale')},
     disposeFailedAuthored:dispose,
-    createProceduralPreview:()=>({id:2}),
+    createProceduralPreview:preview,
   })
-  const result=await runtime.instantiate(getRealityEffect('3d-gold-crown')!)
-  expect(result.source).toBe('procedural-preview')
+  // Fail-closed (commit 76b0dbf): a photographic lens must never silently
+  // become procedural geometry. Dispose the partial GLB and throw; the UI
+  // layer (face3d.setLens) catches this and shows no wearable.
+  await expect(runtime.instantiate(getRealityEffect('3d-gold-crown')!))
+   .rejects.toThrow('reality_authored_asset_unavailable:3d-gold-crown')
   expect(dispose).toHaveBeenCalledOnce()
   expect(dispose).toHaveBeenCalledWith({id:1})
+  expect(preview).not.toHaveBeenCalled()
  })
- it('degrades gracefully when an authored GLB is unavailable',async()=>{
+ it('fails closed when an authored GLB is unavailable, surfaces still render',async()=>{
+  const preview=vi.fn(()=>({preview:true}))
   const runtime=new RealityEffectRuntime({
    loadAuthoredGLB:async()=>{throw Error('offline')},
-   createProceduralPreview:()=>({preview:true}),
+   createProceduralPreview:preview,
    calibrateAuthored:()=>{},
   })
-  const result=await runtime.instantiate(getRealityEffect('3d-crystal')!)
-  expect(result.quality).toBe('fallback')
-  expect(result.source).toBe('procedural-preview')
-  expect(result.node.preview).toBe(true)
+  await expect(runtime.instantiate(getRealityEffect('3d-crystal')!))
+   .rejects.toThrow('reality_authored_asset_unavailable:3d-crystal')
+  expect(preview).not.toHaveBeenCalled()
   const makeup=await runtime.instantiate(getRealityEffect('3d-makeup-glam')!)
   expect(makeup.source).toBe('tracked-surface')
   await expect(runtime.instantiate(getRealityEffect('grade:original')!))

@@ -4,6 +4,8 @@ import {FaceLandmarker} from '@mediapipe/tasks-vision'
 import {face3DPresets,isFace3DId,viewportCrop,getHeadPose,getForeheadPixel,trianglesFromConnections,createVideoAlignedCamera,resizeVideoAlignedCamera,crownMountPosition,CROWN_BASE_LOCAL_Y} from './face3d'
 import type {Face3DFrame} from './face3d'
 import {faceFxCatalog} from './params'
+import {SPAKTOK_ORIGINAL_FACE_FINISHES} from './spaktok-original-face-filters'
+import {makeupLooks} from './makeup3d'
 const geometry={
  leftEye:{x:.38,y:.41},rightEye:{x:.62,y:.41},
  center:{x:.50,y:.49},leftCheek:{x:.28,y:.53},rightCheek:{x:.72,y:.53},
@@ -19,7 +21,11 @@ const frame:Face3DFrame={
 }
 describe('SpakTok tracked 3D lenses',()=>{
  it('binds original 3D effects and the first private GPU preview to the catalog',()=>{
-   expect(face3DPresets).toHaveLength(30)
+   // 10 fixed lenses + 1 photo-face + every original finish + every makeup look.
+   // Tied to the source catalogs so adding a finish/look cannot silently
+   // stale this count again (it was 30, then the catalog grew to 39).
+   expect(face3DPresets).toHaveLength(
+    11+SPAKTOK_ORIGINAL_FACE_FINISHES.length+makeupLooks.length)
    for(const fx of face3DPresets){
      expect(isFace3DId(fx.id)).toBe(true)
      expect(faceFxCatalog.some(x=>x.id===fx.id)).toBe(true)
