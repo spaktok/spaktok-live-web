@@ -1,0 +1,24 @@
+# Spaktok AI Director — owner-private Workers AI inference.
+# Deploy only AFTER applying cloudflare/migrations/20261029_director_ai_free_budget.sql.
+# Uses the free daily Workers AI neuron allocation; paid overflow is NOT enabled.
+# The existing authenticated Spaktok server signs EACH model decision.
+# No anonymous public prompting and no arbitrary model selection.
+name = "spaktok-director-ai"
+main = "cloudflare/workers/spaktok-director-ai.js"
+compatibility_date = "2026-10-29"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DIRECTOR_BUDGET_D1"
+database_name = "spaktok-primary"
+database_id = "e18619f5-76ec-42e5-b601-3e5f06ae7731"
+
+[[ai]]
+binding = "AI"
+
+# Secrets (NOT in this file):
+# - SPAKTOK_DIRECTOR_ED25519_PUBLIC_KEY (base64 SPKI DER) — must match the
+#   server signer that issues signed step tickets.

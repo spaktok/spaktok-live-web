@@ -1,0 +1,21 @@
+# Classic-format variant of spaktok-private-studio-assets.
+# GitHub API application/javascript requires the classic Worker entrypoint.
+# Bindings are available as global variables in the classic runtime.
+# This is the deployed entrypoint (workers.dev route enabled, preview URLs
+# disabled). The module-format twin lives in wrangler.studio-assets.toml.
+# Keep both files' bindings identical when either changes.
+name = "spaktok-private-studio-assets"
+main = "cloudflare/workers/spaktok-private-studio-assets-classic.js"
+compatibility_date = "2026-10-29"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+# Set to the exact reviewed HTTPS Studio origin before any deploy.
+STUDIO_ALLOWED_ORIGIN = "https://v0-spaktok-elite-app.vercel.app"
+
+[[r2_buckets]]
+binding = "STUDIO_DRAFTS"
+bucket_name = "spaktok-private-drafts"

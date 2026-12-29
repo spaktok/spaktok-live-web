@@ -1,0 +1,22 @@
+# Owner-private Spaktok Studio GLB bridge, isolated from face_drafts/video.
+# Requires R2 binding STUDIO_DRAFTS (bucket spaktok-private-drafts), and
+# STUDIO_ALLOWED_ORIGIN exact HTTPS owner Studio origin. NOT YET DEPLOYED
+# as the module-format worker; the classic-format entrypoint
+# (spaktok-private-studio-assets-classic.js) is the deployed one.
+# The public key matches the existing server signer and is safe to commit.
+# Domain separated from all other workers; no anonymous list or asset URL.
+name = "spaktok-private-studio-assets"
+main = "cloudflare/workers/spaktok-private-studio-assets.mjs"
+compatibility_date = "2026-10-29"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+# Set to the exact reviewed HTTPS Studio origin before any deploy.
+STUDIO_ALLOWED_ORIGIN = "https://v0-spaktok-elite-app.vercel.app"
+
+[[r2_buckets]]
+binding = "STUDIO_DRAFTS"
+bucket_name = "spaktok-private-drafts"

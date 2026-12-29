@@ -1,0 +1,23 @@
+# Spaktok PRIVATE first GPU GLB pilot — read-only R2 binding.
+# Deploy only with a private R2 binding named STUDIO_ASSETS to
+# the existing spaktok-private-drafts bucket, and SPAKTOK_WEB_ORIGIN
+# set to the exact reviewed HTTPS Spaktok web origin.
+# GET requires a short-lived ED25519 signature produced by the
+# authenticated, operator-only Next.js ticket route. No public key URL.
+name = "spaktok-private-studio-asset"
+main = "cloudflare/workers/spaktok-private-studio-asset.mjs"
+compatibility_date = "2026-10-30"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+SPAKTOK_WEB_ORIGIN = "https://v0-spaktok-elite-app.vercel.app"
+
+[[r2_buckets]]
+binding = "STUDIO_ASSETS"
+bucket_name = "spaktok-private-drafts"
+
+# Secret: SPAKTOK_STUDIO_ED25519_PUBLIC_KEY (base64 SPKI DER).
+# Exact public half of SPAKTOK_STUDIO_PILOT_SIGNING_KEY, never checked in.

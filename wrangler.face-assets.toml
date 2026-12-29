@@ -1,0 +1,17 @@
+# SpakTok Face Draft Asset Worker — private Cloudflare R2.
+# User-supplied GLB remains private; only the authenticated Next.js server
+# can issue a short-lived, Ed25519-signed request for a specific owner + asset.
+name = "spaktok-private-face-assets"
+main = "cloudflare/workers/spaktok-private-face-assets.mjs"
+compatibility_date = "2026-10-26"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[r2_buckets]]
+binding = "FACE_DRAFTS"
+bucket_name = "spaktok-private-drafts"
+
+# The Ed25519 public key is embedded in the Worker source (public half of
+# the server signer) — the same key used by the other private workers.
