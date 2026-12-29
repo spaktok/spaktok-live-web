@@ -54,8 +54,10 @@ describe('Spaktok AI Director cross-department routing, private only',()=>{
  })
  it('blocks malformed or forged published manifests',()=>{
   const m=manifest()
-  expect(()=>createDirectorDispatch({...m,review:{
-   ...m.review,publicReleaseApproved:true,
-  }})).toThrow()
+  // The manifest type pins publicReleaseApproved to the literal `false`
+  // (fail-closed authoring). Forge a published manifest the way an
+  // untyped caller could, and prove dispatch still rejects it.
+  const forged={...m,review:{...m.review,publicReleaseApproved:true}} as unknown as Parameters<typeof createDirectorDispatch>[0]
+  expect(()=>createDirectorDispatch(forged)).toThrow()
  })
 })

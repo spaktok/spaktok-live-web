@@ -45,7 +45,7 @@ describe('Spaktok private GLB topology scan — no GPU',()=>{
   expect(r.publishReady).toBe(false)
  })
  it('detects an edge used by three faces as non-manifold',()=>{
-  for(const componentType of [5121,5123,5125]){
+  for(const componentType of [5121,5123,5125] as const){
    const glb=makeGlb([0,1,2,1,0,3,0,1,4],5,componentType)
    const r=inspectStudioGlbTopology(glb)
    expect(r.status).toBe('checked')
