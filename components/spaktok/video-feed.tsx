@@ -1,12 +1,14 @@
 'use client'
 import {appendPage,advanceCursor} from '@/lib/native/page-window'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, type KeyboardEvent } from 'react'
 import { VideoCard } from './video-card'
 import { Clapperboard, Compass, RefreshCw } from 'lucide-react'
 import type { Video, FeedType } from '@/lib/types'
 import { summarizePlayback, type PlaybackMetric } from '@/lib/video/playback-qa'
 import {parseDevicePreferences,shouldPrecacheVideo,SPAKTOK_PREFERENCES_KEY,SPAKTOK_PREFERENCES_EVENT} from '@/lib/video/user-playback-preferences'
+import {feedKeyAction,isEditableKeyTarget,isWithinFeedWindow,shouldPrecacheFeedReel,shouldPrefetchFeedPage} from '@/lib/feed/feed-window'
+import {summarizeFeedRequests,type FeedRequestMetric} from '@/lib/feed/feed-fetch-qa'
 
 interface VideoFeedProps {
   onUserClick: (userId: string) => void
@@ -18,7 +20,7 @@ interface VideoFeedProps {
 
 export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onDiscover }: VideoFeedProps) {
   const [activeIndex, setActiveIndex] = useState(0)
-  const [preloadNext, setPreloadNext] = useState(false)
+  const [warmAhead, setWarmAhead] = useState<0|1|2>(0)
   const containerRef = useRef<HTMLDivElement>(null)
   const [videos, setVideos] = useState<Video[]>([])
   const [isFeedLoading, setIsFeedLoading] = useState(true)
@@ -31,16 +33,24 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
   const [isVisible, setIsVisible] = useState(true)
   const [showQa, setShowQa] = useState(false)
   const [samples, setSamples] = useState<PlaybackMetric[]>([])
+  const [feedSamples,setFeedSamples]=useState<FeedRequestMetric[]>([])
+  const showQaRef=useRef(false)
   const collectPlayback = useCallback((metric: PlaybackMetric) => {
     setSamples((current) => [...current.slice(-99), metric])
   }, [])
   const qaSummary = summarizePlayback(samples)
+  const feedQaSummary=summarizeFeedRequests(feedSamples)
+  const recordFeedRequest=useCallback((metric:FeedRequestMetric)=>{
+    if(showQaRef.current)setFeedSamples(current=>[...current.slice(-39),metric])
+  },[])
 
   const cursors=useRef(new Set<string>())
   const loadMoreAbortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    setShowQa(new URLSearchParams(window.location.search).get('perf') === '1')
+    const enabled=new URLSearchParams(window.location.search).get('perf') === '1'
+    showQaRef.current=enabled
+    setShowQa(enabled)
   }, [])
 
   // Pause background playback and respect the viewer's data-saving preference.
@@ -51,7 +61,9 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
     const updatePolicy = () => {
       let raw:string|null=null
       try{raw=window.localStorage.getItem(SPAKTOK_PREFERENCES_KEY)}catch{/* Disabled storage */ }
-      setCanPrecache(shouldPrecacheVideo(parseDevicePreferences(raw),connection??null))
+      const allowed=shouldPrecacheVideo(parseDevicePreferences(raw),connection??null)
+      setCanPrecache(allowed)
+      if(!allowed)setWarmAhead(0)
     }
     const updateVisibility = () => setIsVisible(!document.hidden)
     updatePolicy()
@@ -74,6 +86,8 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
 
   useEffect(() => {
     const controller = new AbortController()
+    const startedAt=performance.now()
+    let outcome:'success'|'failure'='failure'
     cursors.current.clear()
     setIsFeedLoading(true)
     setFeedError(false)
@@ -85,6 +99,7 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
       .then((payload) => {
         if (!Array.isArray(payload.videos)) throw new Error('invalid_feed')
         if(controller.signal.aborted)return
+        outcome='success'
         setVideos(appendPage([],payload.videos))
         setNextCursor(advanceCursor(cursors.current,payload.nextCursor))
         setActiveIndex(0)
@@ -94,14 +109,19 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
         if (!controller.signal.aborted) setFeedError(true)
       })
       .finally(() => {
-        if (!controller.signal.aborted) setIsFeedLoading(false)
+        if (!controller.signal.aborted) {
+          setIsFeedLoading(false)
+          recordFeedRequest({kind:'initial',outcome,durationMs:Math.max(0,performance.now()-startedAt)})
+        }
       })
     return () => controller.abort()
-  }, [feedType, initialVideoId, revision])
+  }, [feedType, initialVideoId, revision, recordFeedRequest])
 
   const loadMore = useCallback(async () => {
     if (loadMoreAbortRef.current || !nextCursor || isLoadingMore || loadMoreError || isFeedLoading) return
     const controller = new AbortController()
+    const startedAt=performance.now()
+    let outcome:'success'|'failure'='failure'
     loadMoreAbortRef.current = controller
     setIsLoadingMore(true)
     try {
@@ -113,6 +133,7 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
       const payload = await response.json() as { videos?: Video[]; nextCursor?: string | null }
       if (!Array.isArray(payload.videos)) throw new Error('invalid_feed_page')
       if (controller.signal.aborted) return
+      outcome='success'
       const rows=payload.videos
       setVideos(current=>appendPage(current,rows))
       setNextCursor(advanceCursor(cursors.current,payload.nextCursor))
@@ -120,14 +141,17 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
     } catch {
       if (!controller.signal.aborted) setLoadMoreError(true)
     } finally {
-      if (!controller.signal.aborted) setIsLoadingMore(false)
+      if (!controller.signal.aborted) {
+        setIsLoadingMore(false)
+        recordFeedRequest({kind:'nextPage',outcome,durationMs:Math.max(0,performance.now()-startedAt)})
+      }
       if (loadMoreAbortRef.current === controller) loadMoreAbortRef.current = null
     }
-  }, [feedType, nextCursor, isLoadingMore, loadMoreError, isFeedLoading])
+  }, [feedType, nextCursor, isLoadingMore, loadMoreError, isFeedLoading, recordFeedRequest])
 
   // Load the next page before reaching the end of the current one.
   useEffect(() => {
-    if (isVisible && !isFeedLoading && nextCursor && activeIndex >= videos.length - 4) {
+    if (isVisible && !isFeedLoading && shouldPrefetchFeedPage(activeIndex,videos.length,Boolean(nextCursor))) {
       void loadMore()
     }
   }, [isVisible, activeIndex, videos.length, nextCursor, isFeedLoading, loadMore])
@@ -138,14 +162,17 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
     const nextIndex = Math.round(container.scrollTop / Math.max(container.clientHeight, 1))
     setActiveIndex((current) => {
       const clamped = Math.max(0, Math.min(nextIndex, videos.length - 1))
-      if (clamped !== current) setPreloadNext(false)
+      if (clamped !== current) setWarmAhead(0)
       return clamped
     })
   }, [videos.length])
 
-  // Predictive pre-caching: once the active reel passes 40%, warm up the next one.
+  // Predictive buffering is progressive and respects the data-saver policy:
+  // warm one upcoming reel after 40%, a second only after 75% is consumed.
   const handleActiveProgress = useCallback((ratio: number) => {
-    if (ratio >= 0.4 && canPrecache) setPreloadNext(true)
+    if(!canPrecache){setWarmAhead(0);return}
+    const target:0|1|2=ratio>=.75?2:ratio>=.4?1:0
+    setWarmAhead(current=>Math.max(current,target) as 0|1|2)
   }, [canPrecache])
 
   useEffect(() => {
@@ -162,6 +189,25 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
       container.removeEventListener('scroll', handleScroll)
     }
   }, [updateActiveIndex])
+
+  const handleFeedKeyDown=(event:KeyboardEvent<HTMLDivElement>)=>{
+    const action=feedKeyAction(event.key,{editableTarget:isEditableKeyTarget(event.target)})
+    if(!action)return
+    if(action==='next'||action==='previous'){
+      event.preventDefault()
+      const targetIndex=Math.max(0,Math.min(videos.length-1,activeIndex+(action==='next'?1:-1)))
+      containerRef.current?.scrollTo({top:targetIndex*(containerRef.current?.clientHeight??0),behavior:'smooth'})
+      return
+    }
+    const activeCard=containerRef.current?.querySelector<HTMLElement>('[data-feed-active="true"]')
+    if(action==='playPause'){
+      event.preventDefault()
+      activeCard?.querySelector('video')?.click()
+    }else if(action==='mute'){
+      event.preventDefault()
+      activeCard?.querySelector<HTMLButtonElement>('button[aria-label="تشغيل صوت الفيديو"],button[aria-label="كتم صوت الفيديو"]')?.click()
+    }
+  }
 
   const handleLike = async (videoId: string, liked: boolean) => {
     try {
@@ -205,9 +251,17 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full overflow-y-scroll snap-y snap-mandatory overscroll-contain scrollbar-hide"
+      className="relative h-full w-full overflow-y-scroll snap-y snap-mandatory overscroll-contain scrollbar-hide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#9db6ff]"
       aria-label="موجز الريلز"
+      aria-describedby="feed-keyboard-help"
+      aria-keyshortcuts="ArrowDown ArrowUp PageDown PageUp Space M"
+      role="region"
+      tabIndex={0}
+      onKeyDown={handleFeedKeyDown}
     >
+      <p id="feed-keyboard-help" className="sr-only" dir="rtl">
+        استخدم السهمين للأعلى والأسفل أو Page Up وPage Down للتنقل بين المقاطع، ومفتاح المسافة للتشغيل أو الإيقاف، والحرف M لكتم الصوت أو تشغيله.
+      </p>
       {showQa && (
         <div aria-hidden="true" className="spak-depth-floating pointer-events-none fixed left-3 top-16 z-30 rounded-depth-md px-3 py-2 text-[11px] leading-relaxed text-white">
           <div className="font-semibold">SpakTok QA · Playback</div>
@@ -215,6 +269,9 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
           <div>عدد القياسات: {qaSummary.startupCount}</div>
           <div>انقطاعات التشغيل: {qaSummary.rebufferCount}</div>
           <div>إجمالي التقطّع: {qaSummary.rebufferTotalMs} ms</div>
+          <div>تحميل الخلاصة P75: {feedQaSummary.initialP75Ms === null ? '—' : `${feedQaSummary.initialP75Ms} ms`} · {feedQaSummary.initialCount} نجاح</div>
+          <div>الصفحات التالية P75: {feedQaSummary.nextPageP75Ms === null ? '—' : `${feedQaSummary.nextPageP75Ms} ms`} · {feedQaSummary.nextPageCount} نجاح</div>
+          <div>إخفاقات الطلب: {feedQaSummary.failureCount}</div>
         </div>
       )}
       {isFeedLoading && (
@@ -253,12 +310,12 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
         </div>
       )}
       {videos.map((video, index) => {
-        const isWithinWindow = Math.abs(index - activeIndex) <= 1
+        const mounted = isWithinFeedWindow(index,activeIndex,videos.length)
         const isActive = index === activeIndex
-        const shouldPrecache = isVisible && canPrecache && index === activeIndex + 1 && preloadNext
+        const shouldPrecache = isVisible && shouldPrecacheFeedReel(index,activeIndex,videos.length,{canPrecache,warmAhead})
         return (
-          <div key={video.id} className="h-full w-full snap-start snap-always" style={{ scrollSnapAlign: 'start' }}>
-            {isWithinWindow ? (
+          <div key={video.id} data-feed-active={isActive?'true':'false'} className="h-full w-full snap-start snap-always" style={{ scrollSnapAlign: 'start' }}>
+            {mounted ? (
               <VideoCard
                 video={video}
                 isActive={isActive && isVisible}
