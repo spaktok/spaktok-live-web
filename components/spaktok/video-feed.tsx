@@ -8,6 +8,7 @@ import type { Video, FeedType } from '@/lib/types'
 import { summarizePlayback, type PlaybackMetric } from '@/lib/video/playback-qa'
 import {parseDevicePreferences,shouldPrecacheVideo,SPAKTOK_PREFERENCES_KEY,SPAKTOK_PREFERENCES_EVENT} from '@/lib/video/user-playback-preferences'
 import {feedKeyAction,isEditableKeyTarget,isWithinFeedWindow,shouldPrecacheFeedReel,shouldPrefetchFeedPage} from '@/lib/feed/feed-window'
+import {summarizeFeedRequests,type FeedRequestMetric} from '@/lib/feed/feed-fetch-qa'
 
 interface VideoFeedProps {
   onUserClick: (userId: string) => void
@@ -32,16 +33,24 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
   const [isVisible, setIsVisible] = useState(true)
   const [showQa, setShowQa] = useState(false)
   const [samples, setSamples] = useState<PlaybackMetric[]>([])
+  const [feedSamples,setFeedSamples]=useState<FeedRequestMetric[]>([])
+  const showQaRef=useRef(false)
   const collectPlayback = useCallback((metric: PlaybackMetric) => {
     setSamples((current) => [...current.slice(-99), metric])
   }, [])
   const qaSummary = summarizePlayback(samples)
+  const feedQaSummary=summarizeFeedRequests(feedSamples)
+  const recordFeedRequest=useCallback((metric:FeedRequestMetric)=>{
+    if(showQaRef.current)setFeedSamples(current=>[...current.slice(-39),metric])
+  },[])
 
   const cursors=useRef(new Set<string>())
   const loadMoreAbortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    setShowQa(new URLSearchParams(window.location.search).get('perf') === '1')
+    const enabled=new URLSearchParams(window.location.search).get('perf') === '1'
+    showQaRef.current=enabled
+    setShowQa(enabled)
   }, [])
 
   // Pause background playback and respect the viewer's data-saving preference.
@@ -77,6 +86,8 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
 
   useEffect(() => {
     const controller = new AbortController()
+    const startedAt=performance.now()
+    let outcome:'success'|'failure'='failure'
     cursors.current.clear()
     setIsFeedLoading(true)
     setFeedError(false)
@@ -88,6 +99,7 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
       .then((payload) => {
         if (!Array.isArray(payload.videos)) throw new Error('invalid_feed')
         if(controller.signal.aborted)return
+        outcome='success'
         setVideos(appendPage([],payload.videos))
         setNextCursor(advanceCursor(cursors.current,payload.nextCursor))
         setActiveIndex(0)
@@ -97,14 +109,19 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
         if (!controller.signal.aborted) setFeedError(true)
       })
       .finally(() => {
-        if (!controller.signal.aborted) setIsFeedLoading(false)
+        if (!controller.signal.aborted) {
+          setIsFeedLoading(false)
+          recordFeedRequest({kind:'initial',outcome,durationMs:Math.max(0,performance.now()-startedAt)})
+        }
       })
     return () => controller.abort()
-  }, [feedType, initialVideoId, revision])
+  }, [feedType, initialVideoId, revision, recordFeedRequest])
 
   const loadMore = useCallback(async () => {
     if (loadMoreAbortRef.current || !nextCursor || isLoadingMore || loadMoreError || isFeedLoading) return
     const controller = new AbortController()
+    const startedAt=performance.now()
+    let outcome:'success'|'failure'='failure'
     loadMoreAbortRef.current = controller
     setIsLoadingMore(true)
     try {
@@ -116,6 +133,7 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
       const payload = await response.json() as { videos?: Video[]; nextCursor?: string | null }
       if (!Array.isArray(payload.videos)) throw new Error('invalid_feed_page')
       if (controller.signal.aborted) return
+      outcome='success'
       const rows=payload.videos
       setVideos(current=>appendPage(current,rows))
       setNextCursor(advanceCursor(cursors.current,payload.nextCursor))
@@ -123,10 +141,13 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
     } catch {
       if (!controller.signal.aborted) setLoadMoreError(true)
     } finally {
-      if (!controller.signal.aborted) setIsLoadingMore(false)
+      if (!controller.signal.aborted) {
+        setIsLoadingMore(false)
+        recordFeedRequest({kind:'nextPage',outcome,durationMs:Math.max(0,performance.now()-startedAt)})
+      }
       if (loadMoreAbortRef.current === controller) loadMoreAbortRef.current = null
     }
-  }, [feedType, nextCursor, isLoadingMore, loadMoreError, isFeedLoading])
+  }, [feedType, nextCursor, isLoadingMore, loadMoreError, isFeedLoading, recordFeedRequest])
 
   // Load the next page before reaching the end of the current one.
   useEffect(() => {
@@ -248,6 +269,9 @@ export function VideoFeed({ onUserClick, feedType, initialVideoId, onCreate, onD
           <div>عدد القياسات: {qaSummary.startupCount}</div>
           <div>انقطاعات التشغيل: {qaSummary.rebufferCount}</div>
           <div>إجمالي التقطّع: {qaSummary.rebufferTotalMs} ms</div>
+          <div>تحميل الخلاصة P75: {feedQaSummary.initialP75Ms === null ? '—' : `${feedQaSummary.initialP75Ms} ms`} · {feedQaSummary.initialCount} نجاح</div>
+          <div>الصفحات التالية P75: {feedQaSummary.nextPageP75Ms === null ? '—' : `${feedQaSummary.nextPageP75Ms} ms`} · {feedQaSummary.nextPageCount} نجاح</div>
+          <div>إخفاقات الطلب: {feedQaSummary.failureCount}</div>
         </div>
       )}
       {isFeedLoading && (
